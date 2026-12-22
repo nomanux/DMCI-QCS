@@ -1,0 +1,135 @@
+import { I } from '../icons.jsx'
+import { SIGS } from '../data.js'
+import { go, useStore } from '../store.jsx'
+
+/**
+ * Top menu, grouped the same way as FTQ360's menu bar so users find things where
+ * they expect them. Each item is [label, route, state patch, icon, count, submenu].
+ */
+export const MENU = [
+  { id: 'start', t: 'Start New', items: [
+    ['Create Inspection Request (IRF)', null, null, 'file', null, null, 'irf'],
+    ['Start New Inspection', null, null, 'plus', null, null, 'irf'],
+    ['List Recent Inspections', 'inspections', { insTab: 'recent' }, 'clip'],
+  ] },
+  { id: 'insp', t: 'Inspections', routes: ['inspections', 'inspection', 'requests', 'approvals'], items: [
+    ['Inspection Requests', 'requests', null, 'file'],
+    ['List Recent', 'inspections', { insTab: 'recent' }, 'clip'],
+    ['List All', 'inspections', { insTab: 'all' }, 'list'],
+    ['Project Progress', 'progress', { prTab: 'prog' }, 'trend'],
+    ['Activity Dashboard', 'dashboard', { dashTab: 'ins' }, 'chart'],
+    ['Pending Approvals', 'approvals', null, 'sig', () => SIGS.filter(s => !s.done).length],
+    ['Pending Approvals Dashboard', 'dashboard', { dashTab: 'appr' }, 'chart'],
+  ] },
+  { id: 'def', t: 'Deficiencies', routes: ['deficiencies'], items: [
+    ['List Recent', 'deficiencies', { defTab: 'recent' }, 'alert'],
+    ['Open Only', 'deficiencies', { defTab: 'open' }, 'flag', () => '1.2k'],
+    ['List All', 'deficiencies', { defTab: 'all' }, 'list'],
+    ['Priority Dashboard', 'dashboard', { dashTab: 'open' }, 'chart'],
+    ['Aging Dashboard', 'dashboard', { dashTab: 'open' }, 'clock'],
+  ] },
+  { id: 'itp', t: 'Project ITP', routes: ['progress'], items: [
+    ['Project ITP Progress', 'progress', { prTab: 'itp' }, 'trend'],
+    ['List Planned ITP Inspections', 'progress', { prTab: 'itp' }, 'list'],
+    ['ITP Timeline', 'progress', { prTab: 'time' }, 'clock'],
+  ] },
+  { id: 'dash', t: 'Dashboards', routes: ['dashboard'], items: [
+    ['Inspection Activity', 'dashboard', { dashTab: 'ins' }, 'grid'],
+    ['Deficiency Analysis', 'dashboard', { dashTab: 'def' }, 'chart'],
+    ['Open Deficiencies (Priority & Aging)', 'dashboard', { dashTab: 'open' }, 'alert'],
+    ['Responsible Party Performance', 'dashboard', { dashTab: 'rp' }, 'users'],
+    ['Pending Approvals', 'dashboard', { dashTab: 'appr' }, 'sig'],
+  ] },
+  { id: 'po', t: 'Print Outs', routes: ['reports'], items: [
+    ['Run New', 'reports', null, 'print'],
+    ['List Recent', 'reports', null, 'hist'],
+  ] },
+  { id: 'admin', t: 'System Admin', routes: ['checklists', 'plans', 'projects', 'parties', 'users', 'settings', 'activity'], items: [
+    ['Checklist Setup', 'checklists', null, 'list'],
+    ['Project Setup', 'projects', null, 'build'],
+    ['Responsible Party Setup', 'parties', null, 'idc'],
+    ['User Setup', 'users', null, 'users'],
+    ['ITP Template Setup', 'plans', null, 'layers'],
+    ['System Tables Setup', 'settings', { sysTab: 'cat' }, 'cog', null, [
+      ['Category Setup', 'cat'], ['Reason Classifications', 'reason'], ['Correction Classifications', 'corr'],
+      ['Checklist Statuses', 'status'], ['Notifications & Escalation', 'notif'], ['Custom Terms', 'terms'],
+      ['Storage & Retention', 'storage'],
+    ]],
+    ['Activity Log', 'activity', null, 'hist'],
+  ] },
+  { id: 'help', t: 'Help', items: [
+    ['User guide', null, null, 'file', null, null, null, 'Opening the QCS user guide'],
+    ["What's new in QCS", null, null, 'flag', null, null, null, 'Release notes'],
+    ['Contact IT support', null, null, 'msg', null, null, null, 'IT support ticket form'],
+  ] },
+]
+
+/** Returns a click handler for a menu item: opens a modal, shows a toast, or navigates. */
+export function useMenuAction() {
+  const { set, modal, toast } = useStore()
+  return (route, patch, modalId, msg) => () => {
+    document.activeElement?.blur?.()
+    set({ mopen: false, menu: null, ...(patch || {}) })
+    if (modalId) return modal(modalId)
+    if (msg) return toast(msg)
+    if (route) go(route)
+  }
+}
+
+function Item({ it, act }) {
+  const [label, route, patch, ic, count, sub, modalId, msg] = it
+  const c = count ? count() : null
+  if (sub) {
+    return (
+      <div className="ddi has" tabIndex={0}>
+        {I(ic, 'sm')}<span>{label}</span>{I('right', 'sm')}
+        <div className="dd2">
+          {sub.map(([l, tab]) => (
+            <button key={tab} className="ddi" onClick={act('settings', { sysTab: tab })}><span>{l}</span></button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <button className="ddi" onClick={act(route, patch, modalId, msg)}>
+      {I(ic, 'sm')}<span>{label}</span>{c ? <b className="nb">{c}</b> : null}
+    </button>
+  )
+}
+
+/** Desktop menu bar: each group opens a dropdown on hover or keyboard focus. */
+export default function TopNav({ page }) {
+  const act = useMenuAction()
+  return (
+    <nav className="tnav">
+      {MENU.map(m => (
+        <div key={m.id} className={`tm ${(m.routes || []).includes(page) ? 'on' : ''}`}>
+          <button className="tmb" aria-haspopup="menu">{m.t}{I('down', 'sm')}</button>
+          <div className="dd" role="menu">
+            {m.items.map((it, i) => <Item key={i} it={it} act={act} />)}
+          </div>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+/** Small screens: every group listed in one panel under the ☰ button. */
+export function MobileNav() {
+  const act = useMenuAction()
+  return (
+    <div className="mnav">
+      {MENU.map(m => (
+        <div key={m.id} className="mg">
+          <b>{m.t}</b>
+          {m.items.map((it, i) => (
+            <button key={i} className="ddi" onClick={act(it[1], it[2], it[6], it[7])}>
+              {I(it[3], 'sm')}<span>{it[0]}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
