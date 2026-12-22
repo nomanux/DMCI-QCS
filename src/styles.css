@@ -417,7 +417,10 @@ a.bell{display:flex}
 .top-layout .clock{white-space:nowrap;margin:0 4px}
 .top-layout .net{margin-right:4px;white-space:nowrap}
 .top-layout .notif{right:60px;top:60px}
-.top-layout main{padding:16px 24px 20px}
+.top-layout main{padding:16px 24px 20px;min-height:0}
+/* Column flex children default to min-height:auto and grow to fit their content; 0 keeps them
+   screen-height so <main> scrolls instead of being cut off by .app's overflow:hidden. */
+.top-layout .body{min-height:0}
 .top-layout .crumb{display:flex;align-items:center;gap:4px;margin:0 0 10px;font-size:13px;font-weight:500;color:var(--g500)}
 .top-layout .crumb .i{width:14px;height:14px;color:var(--g400)}
 .top-layout .crumb a{display:flex;color:var(--g500)}
