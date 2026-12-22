@@ -10,7 +10,7 @@ storage) come from FTQ360; everything else is invented.
 
 Every push to `main` builds the app and publishes it to GitHub Pages (see `.github/workflows/deploy.yml`):
 
-**https://nomanux.github.io/QCS/**
+**https://nomanux.github.io/DMCI-QCS/**
 
 Open it from any computer or phone; no setup needed. It updates about a minute after each push
 (progress under the repo's **Actions** tab).
@@ -21,8 +21,8 @@ Open it from any computer or phone; no setup needed. It updates about a minute a
 2. Clone and run:
 
    ```bash
-   git clone https://github.com/nomanux/QCS.git
-   cd QCS
+   git clone https://github.com/nomanux/DMCI-QCS.git
+   cd DMCI-QCS
    npm install
    npm run dev        # opens http://localhost:5173
    ```
