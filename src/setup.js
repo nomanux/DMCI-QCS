@@ -11,10 +11,10 @@ import { CHECKLISTS, INS, LOCS, PARTIES, PEOPLE, PROJECTS } from './data.js'
 export const PLAN_DEF = [
   ['P-1', 'Structural QC Inspection Checklists', 'Structural QC Inspection', ['Concrete', 'Bored Pile', 'Line & Grade', 'Nonconformance (NCR)']],
   ['P-3', 'Architectural QC Inspection Checklists', 'Architectural QC Inspection', ['Waterproofing', 'Architectural', 'Drywall Ceiling Works']],
-  ['P-4', 'MEPFS QC Inspection Checklists', 'MEPFS QC Inspection', ['Electrical', 'Plumbing / Sanitary']],
-  ['P-5', 'Testing & Commissioning Checklists', 'Testing & Commissioning', ['Testing & Commissioning', 'Elevator']],
+  ['P-4', 'MEPFS QC Inspection Checklists', 'MEPFS Inspection', ['Electrical', 'Plumbing / Sanitary']],
+  ['P-5', 'Testing & Commissioning Checklists', 'Testing & Commissioning MEPFS', ['Testing & Commissioning', 'Elevator']],
   ['P-6', 'Post-Construction Checklists', 'Post-Construction', ['Post-Construction']],
-  ['P-7', 'Site Safety Checklists', 'Safety Inspection', ['Safety']],
+  ['P-7', 'Site Safety Checklists', 'Safety Inspection Checklists', ['Safety']],
 ]
 export const planFor = phase => (PLAN_DEF.find(p => p[2] === phase) || [])[0] || null
 export const planLabel = code => {
@@ -32,8 +32,14 @@ export const inspTypeFor = code => ({
 /* ---------- phases ----------
  * FTQ360 phases are discipline streams. The sample inspections use the first ones (data.js);
  * these extra streams exist in DMCI's setup too (e.g. Sage Residences has 7 active). */
-const EXTRA_PHASES = { SGR: ['Safety Inspection', 'Best Managed Project Audit'], ALD: ['Safety Inspection'] }
-export const phasesOf = p => [...p.phases, ...(EXTRA_PHASES[p.code] || [])].map((name, i) => ({
+/* DMCI's standard streams in FTQ360 (e.g. Alder Residences - Andea has all six). Every construction project
+   gets the ones its sample data doesn't already have, after its own (so inspection phase numbers stay put). */
+export const STANDARD_PHASES = ['Testing & Commissioning CAS', 'Structural QC Inspection', 'Architectural QC Inspection',
+  'MEPFS Inspection', 'Testing & Commissioning MEPFS', 'Safety Inspection Checklists']
+const EXTRA_PHASES = { SGR: ['Best Managed Project Audit'] }
+export const phasesOf = p => [...p.phases,
+  ...(p.phases.includes('Structural QC Inspection') || p.phases.includes('Architectural QC Inspection') ? STANDARD_PHASES.filter(n => !p.phases.includes(n)) : []),
+  ...(EXTRA_PHASES[p.code] || [])].map((name, i) => ({
   seq: i + 1, name, code: `${p.code}-${i + 1}`, plan: planFor(name), active: true,
 }))
 
@@ -44,7 +50,7 @@ export const locsOf = p => (LOCS[p.code] || []).flatMap(b => LEVELS.map(lv => ({
 
 /* ---------- equipment (per phase; only the T&C phase has any in the sample) ---------- */
 export const equipOf = (p, ph) => {
-  if (ph.name !== 'Testing & Commissioning') return []
+  if (ph.name !== 'Testing & Commissioning MEPFS') return []
   const b = (LOCS[p.code] || [])[0]
   return [['Genset 1', 'Roof Deck'], ['Elevator Car 1', 'Basement'], ['Elevator Car 2', 'Basement'], ['Fire Pump 1', 'Basement']]
     .map(([n, lv], i) => ({ code: `${ph.code}-${i + 1}`, name: `${n} (${b})`, location: `${b} · ${lv}`, active: true }))

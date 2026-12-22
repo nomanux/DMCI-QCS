@@ -113,8 +113,8 @@ const ItpProgress = ({ p }) => (
 const GANTT = [
   ['Structural QC Inspection', 0, 5, '#07389D'],
   ['Architectural QC Inspection', 3, 10, '#2B5CC4'],
-  ['MEPFS QC Inspection', 4, 10, '#6D28D9'],
-  ['Testing & Commissioning', 9, 12, '#047857'],
+  ['MEPFS Inspection', 4, 10, '#6D28D9'],
+  ['Testing & Commissioning MEPFS', 9, 12, '#047857'],
   ['Post-Construction', 11, 12, '#B45309'],
 ]
 

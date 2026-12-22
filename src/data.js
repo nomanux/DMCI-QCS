@@ -13,9 +13,9 @@ export const dOff=n=>{const d=new Date(2026,11,21-n);return `${MON[d.getMonth()]
 /* ---------- reference data ---------- */
 export const ME={name:'Carla Mendoza',ini:'CM',role:'Quality Inspector',dept:'QMD',user:'cmendoza'};
 export const PROJECTS=[
- {code:'SGR',name:'Sage Residences',div:'Construction',loc:'Mandaluyong',active:true,ins:2140,phases:['Structural QC Inspection','Architectural QC Inspection','MEPFS QC Inspection','Testing & Commissioning']},
- {code:'ALD',name:'Alder Residences',div:'Construction',loc:'Taguig',active:true,ins:1822,phases:['Structural QC Inspection','Architectural QC Inspection','Testing & Commissioning']},
- {code:'MPP2',name:'Mulberry Place Phase 2',div:'Construction',loc:'Taguig',active:true,ins:1510,phases:['Architectural QC Inspection','MEPFS QC Inspection']},
+ {code:'SGR',name:'Sage Residences',div:'Construction',loc:'Mandaluyong',active:true,ins:2140,phases:['Structural QC Inspection','Architectural QC Inspection','MEPFS Inspection','Testing & Commissioning MEPFS']},
+ {code:'ALD',name:'Alder Residences',div:'Construction',loc:'Taguig',active:true,ins:1822,phases:['Structural QC Inspection','Architectural QC Inspection','Testing & Commissioning MEPFS']},
+ {code:'MPP2',name:'Mulberry Place Phase 2',div:'Construction',loc:'Taguig',active:true,ins:1510,phases:['Architectural QC Inspection','MEPFS Inspection']},
  {code:'SLC',name:'Solmera Coast',div:'Construction',loc:'San Juan, Batangas',active:true,ins:1268,phases:['Structural QC Inspection','Architectural QC Inspection','Post-Construction']},
  {code:'KLH',name:'Kalea Heights',div:'Construction',loc:'Talisay, Cebu',active:true,ins:944,phases:['Structural QC Inspection','Architectural QC Inspection']},
  {code:'FAR',name:'Fairlane Residences',div:'Construction',loc:'Pasig',active:false,ins:3301,phases:['Post-Construction']},
@@ -72,7 +72,7 @@ export const wfToSt={Draft:'Draft',ForQC:'Incomplete',Returned:'Incomplete (w/Op
 export const LOCS={SGR:['Tower 1','Tower 2'],ALD:['Bldg A','Bldg B','Bldg C'],MPP2:['Paisley Bldg','Shantung Bldg'],SLC:['Clubhouse','Villa Cluster C','Villa Cluster D'],KLH:['Tower A','Tower B'],FAR:['Tower 3']};
 export const INS=[{id:'QMD-3111220',irf:'IRF-SGR-0412',cl:0,proj:'SGR',ph:'Architectural QC Inspection',loc:'Tower 1 · 4F',ref:'Units 411, 421, 427',rp:0,eng:0,qc:0,wf:'ForQC',st:'Incomplete (w/Open)',pct:70,def:1,d:0,age:'5h'}];
 {const WFS=['ForQC','Returned','ForReview','ForApproval','Approved','Approved','Approved','Approved','Partial','Draft','Aborted','Approved'];
- const clFor={'Structural QC Inspection':[3,8,9],'Architectural QC Inspection':[0,1,2,4],'MEPFS QC Inspection':[4,5],'Testing & Commissioning':[6,7],'Post-Construction':[11]};
+ const clFor={'Structural QC Inspection':[3,8,9],'Architectural QC Inspection':[0,1,2,4],'MEPFS Inspection':[4,5],'Testing & Commissioning MEPFS':[6,7],'Post-Construction':[11]};
  for(let i=1;i<36;i++){const p=pick(PROJECTS.slice(0,5));const ph=pick(p.phases);const cl=pick(clFor[ph]||[0]);const wf=WFS[i%WFS.length];
   const fl=2+Math.floor(rnd()*14);const pre=CHECKLISTS[cl].code.slice(0,3);const st=wfToSt[wf];
   INS.push({id:`${pre==='TNC'||pre==='CQC'||pre==='NCR'?'CQC':'QMD'}-${3111220-i*3}`,irf:`IRF-${p.code}-0${400-i*2}`,cl,proj:p.code,ph,loc:`${pick(LOCS[p.code])} · ${fl}F`,ref:`Units ${fl}0${1+Math.floor(rnd()*4)}–${fl}${10+Math.floor(rnd()*5)}`,rp:Math.floor(rnd()*11),eng:Math.floor(rnd()*4),qc:Math.floor(rnd()*5),wf,st,

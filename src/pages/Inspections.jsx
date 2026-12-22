@@ -28,7 +28,7 @@ export default function Inspections() {
         <FSel label="Checklist" opts={['All Checklists', ...CHECKLISTS.map(c => `${c.code} · ${c.name}`)]} />
         <FSel label="Status" opts={['All Status', ...IST]} />
         <FSel label="Routing stage" opts={['All', ...Object.values(WFL)]} />
-        <FSel label="Phase" opts={['All Phases', 'Structural QC Inspection', 'Architectural QC Inspection', 'MEPFS QC Inspection', 'Testing & Commissioning', 'Post-Construction']} />
+        <FSel label="Phase" opts={['All Phases', 'Structural QC Inspection', 'Architectural QC Inspection', 'MEPFS Inspection', 'Testing & Commissioning MEPFS', 'Post-Construction']} />
         <FSel label="Resp. Party" opts={['All', ...PARTIES.map(p => p.n)]} />
         <div className="f"><label>Date range</label><input className="in" defaultValue="Nov 21, 2026 – Dec 21, 2026" /></div>
       </FilterCard>

@@ -18,9 +18,9 @@ export const Pick = ({ label, v, opts }) => (
     <select className="in" defaultValue={v}>{opts.map(o => <option key={o}>{o}</option>)}</select>
   </div>
 )
-export const ActiveSwitch = ({ on, onToggle }) => (
+export const ActiveSwitch = ({ on, onToggle, note }) => (
   <label className="chk" style={{ cursor: 'pointer' }} onClick={onToggle}>
-    <span className={`switch ${on ? 'on' : ''}`} /> Active <span className="sub">(does not change access to past inspections)</span>
+    <span className={`switch ${on ? 'on' : ''}`} /> Active {note && <span>{note}</span>}
   </label>
 )
 export function More({ title = 'Additional Details', children }) {
@@ -57,8 +57,8 @@ export function GoTo({ main, opts, label, onGo }) {
   const [open, setOpen] = useState(false)
   return (
     <div style={{ position: 'relative', display: 'inline-flex' }}>
-      <button className="btn pri" style={opts.length ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : undefined} onClick={() => onGo(main)}>
-        Go to {label(main)}
+      <button className="btn pri" style={opts.length ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : undefined} onClick={() => (main ? onGo(main) : setOpen(!open))}>
+        Go to {main ? label(main) : '...'}
       </button>
       {opts.length > 0 && <button className="btn pri" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderLeft: '1px solid rgba(255,255,255,.35)', padding: '0 8px' }}
         aria-label="More destinations" onClick={() => setOpen(!open)}>{I('down', 'sm')}</button>}

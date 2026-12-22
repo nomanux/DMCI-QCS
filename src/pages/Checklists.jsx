@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { I } from '../icons.jsx'
 import { CATS, CHECKLISTS, PARTIES, PEOPLE, PROJECTS } from '../data.js'
-import { useStore } from '../store.jsx'
+import { go, useStore } from '../store.jsx'
 import { PageHead, StPill } from '../components/ui.jsx'
 import { ActiveSwitch, Access, AccessPicker, Field, GoTo, More, Pick, RowMenu, Toggle } from '../components/setupUi.jsx'
 import { checklistAccess, partyAccessRows, projectAccessRows, userAccessRows } from '../setup.js'
@@ -241,10 +241,11 @@ function QuickPreview({ c, rows, at, all, setAll, onClose }) {
 
 /* ---------- page ---------- */
 
-export default function Checklists() {
+export default function Checklists({ id }) {
   const { toast } = useStore()
-  const [lvl, setLvl] = useState('checklists')
-  const [clCode, setCl] = useState(null)
+  // The checkpoints drilldown lives in the hash (#/checklists/<code>) so the
+  // browser's Back button returns to the checklist list, not the previous page.
+  const clCode = id || null
   const [selKey, setSelKey] = useState(null)
   const [q, setQ] = useState('')
   const [show, setShow] = useState('Active')
@@ -274,6 +275,8 @@ export default function Checklists() {
   const ftq = src === 'ftq'
   const allCl = ftq ? FTQ_CHECKLISTS : [...CHECKLISTS, ...(added.checklists || [])]
   const cl = allCl.find(c => c.code === clCode)
+  // An unknown or stale code (e.g. after switching source) falls back to the list.
+  const lvl = cl ? 'checkpoints' : 'checklists'
   const cpsOf = code => {
     if (ftq) return (ftqCheckpointsOf(code) || []).map(r => (`cp:${r.id}` in inactive ? { ...r, active: !inactive[`cp:${r.id}`] } : r))
     const base = CHECKLISTS.some(c => c.code === code) ? checkpointsOf(code) : (added[`src:${code}`] ? checkpointsOf(added[`src:${code}`]) : [])
@@ -289,8 +292,8 @@ export default function Checklists() {
   const selCl = lvl === 'checklists' ? (clRows.find(c => c.code === selKey) || clRows[0]) : null
   const selCp = lvl === 'checkpoints' ? (cps.find(r => r.id === selKey) || top[0]) : null
 
-  const openCps = code => { setCl(code); setLvl('checkpoints'); setSelKey(null); setQ(''); setExpanded({}) }
-  const backToLists = () => { setLvl('checklists'); setSelKey(clCode); setQ('') }
+  const openCps = code => { setSelKey(null); setQ(''); setExpanded({}); go('checklists/' + code) }
+  const backToLists = () => { setSelKey(clCode); setQ(''); go('checklists') }
 
   const nextCl = `CT${255 + (added.checklists || []).length}`
   const prefix = cl ? `CT${101 + Math.max(0, CHECKLISTS.findIndex(c => c.code === cl.code))}` : ''

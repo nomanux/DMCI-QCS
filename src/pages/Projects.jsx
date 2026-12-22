@@ -6,7 +6,7 @@ import { PageHead } from '../components/ui.jsx'
 import { ActiveSwitch, Access, AccessPicker, Field, GoTo, More, Pick, RowMenu } from '../components/setupUi.jsx'
 import {
   PLAN_DEF, planLabel, phasesOf, locsOf, equipOf, itpsOf, INSPECTORS, inspTypeFor,
-  ALL_PEOPLE, checklistAccessRows, partyAccessRows, projectAccess, userAccessRows,
+  ALL_PEOPLE, checklistAccessRows, partyAccessRows, projectAccess, userAccessRows, STANDARD_PHASES,
 } from '../setup.js'
 
 /*
@@ -24,8 +24,10 @@ const LEVEL = {
   itps:      { one: 'ITP',       many: 'ITPs',      max: 50 },
 }
 const DIVISIONS = ['Construction', 'QMD']
+const FTQ_PROJECTS = 138   // total shown in FTQ360's Project Setup panel
 const NOUN = { checklists: ['checklist', 'checklists'], parties: ['responsible party', 'responsible parties'], users: ['inspector', 'inspectors'] }
 const ALL = v => v || '(All)'
+const ord = n => (STANDARD_PHASES.indexOf(n) + 1 || 99)
 const low = L => L.many === 'ITPs' ? 'ITPs' : L.many.toLowerCase()
 
 /* ---------- Add New (bulk) ---------- */
@@ -60,7 +62,6 @@ function AddModal({ lvl, nextCode, phases, plan, onClose, onCreate }) {
                   <option>(All)</option>
                   {CHECKLISTS.map(c => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
                 </select>
-                <p className="sub" style={{ marginTop: 6 }}>(All) adds one ITP for each checklist in this phase's template that isn't listed yet ({planCls.length} in {plan || 'no template'}).</p>
               </div>
             </>
           ) : (
@@ -71,11 +72,8 @@ function AddModal({ lvl, nextCode, phases, plan, onClose, onCreate }) {
                   onChange={e => { setTitle(e.target.value); setErr(false) }}
                   placeholder={`If multiple ${L.many} will be created, add one line per each ${L.one} (up to ${L.max}).`} />
                 {err && <p className="sub" style={{ color: 'var(--er500)', marginTop: 6 }}>Enter 1 to {L.max} names, one per line.</p>}
-                {lines.length > 1 && !err && <p className="sub" style={{ marginTop: 6 }}>{lines.length} {low(L)} will be created, codes from {nextCode}.</p>}
               </div>
               <div className="f"><label>Code</label><input className="in" defaultValue={nextCode} /></div>
-              {lvl === 'phases' && <Pick label="Plan (ITP template)" opts={['(None)', ...PLAN_DEF.map(p => `${p[1]} (${p[0]})`)]} />}
-              {lvl === 'locations' && <Pick label="Phase" opts={['(All Phase)', ...phases.map(p => `${p.name} (${p.code})`)]} />}
             </>
           )}
         </div>
@@ -99,6 +97,7 @@ export default function Projects() {
   const [q, setQ] = useState('')
   const [show, setShow] = useState('Active')
   const [adding, setAdding] = useState(false)
+  const [goMemo, setGoMemo] = useState({ projects: 'phases' })   // FTQ360 remembers the last "Go to" choice
   const [added, setAdded] = useState({})   // rows created in this session, by list key
   const [inactive, setInactive] = useState({})  // toggled Active flags, by row key
   const [access, setAccess] = useState({})      // edited access lists, by project or project:phase
@@ -120,7 +119,7 @@ export default function Projects() {
 
   const base = {
     projects: () => PROJECTS.map(p => ({ ...p, active: p.active })),
-    phases: () => phasesOf(proj),
+    phases: () => [...phasesOf(proj)].sort((a, b) => ord(a.name) - ord(b.name)),
     locations: () => locsOf(proj),
     equipment: () => equipOf(proj, phase),
     itps: () => itpsOf(proj, phase),
@@ -131,13 +130,14 @@ export default function Projects() {
   })
   const rows = all.filter(r => (show === 'All' || (show === 'Active') === !!r.active) &&
     (!q || `${r.name || r.checklistName} ${r.code}`.toLowerCase().includes(q.toLowerCase())))
-  const row = rows[Math.min(sel, rows.length - 1)]
+  const row = sel >= 0 ? rows[Math.min(sel, rows.length - 1)] : null
+  const [lastGo, setLastGo] = [goMemo[lvl], v => setGoMemo(m => ({ ...m, [lvl]: v }))]
   const toggle = r => setInactive(s => ({ ...s, [`${listKey}:${r.code}`]: r.active }))
 
   const open = (to, code, seq) => {
     if (code !== undefined) setProj(code)
     if (seq !== undefined) setPh(seq)
-    setLvl(to); setSel(0); setQ('')
+    setLvl(to); setSel(-1); setQ('')
   }
   const nextCode = (() => {
     const n = all.length + 1
@@ -180,77 +180,76 @@ export default function Projects() {
   /* ----- table columns per level ----- */
   const cols = {
     projects: ['Project Name', 'Code', 'Division', 'Phases'],
-    phases: ['Phase Name', 'Code', 'Plan (ITP template)', 'ITPs'],
+    phases: ['Phase Name', 'Code'],
     locations: ['Location Name', 'Code', 'Phase'],
     equipment: ['Equipment Name', 'Code', 'Phase', 'Location'],
-    itps: ['Code', 'Checklist', 'Qty', 'Location', 'Resp. Party', 'Inspector', '% Done'],
+    itps: ['Code', 'Checklist', 'Notes', 'Qty', 'Phase', 'Location', 'Responsible Party', 'Inspector'],
   }[lvl]
   const cells = r => ({
     projects: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.name}</>, r.code, r.div,
       <span className="id" onClick={e => { e.stopPropagation(); open('phases', r.code) }}>{phasesOf(r).length + (added[`phases:${r.code}`] || []).length} Phases</span>],
-    phases: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.name}</>, r.code, r.plan ? planLabel(r.plan) : <span className="sub">(None)</span>,
-      <span className="id" onClick={e => { e.stopPropagation(); open('itps', undefined, r.seq) }}>{itpsOf(proj, r).length ? `${itpsOf(proj, r).length} ITP${itpsOf(proj, r).length === 1 ? '' : 's'}` : '—'}</span>],
+    phases: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.name}</>, r.code],
     locations: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.name}</>, r.code, r.phase || '(All)'],
     equipment: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.name}</>, r.code, `${phase.name} (${phase.code})`, ALL(r.location)],
-    itps: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.code}</>, <span title={r.notes}>{r.checklistName}<div className="sub">{r.checklist}{r.notes ? ` · ${r.notes}` : ''}</div></span>,
-      r.qty, ALL(r.location), ALL(r.party), ALL(r.inspector),
-      <span className={`pill ${r.pct >= 100 ? 'green' : r.inspections.length ? 'amber' : ''}`}>{r.pct}%</span>],
+    itps: () => [<><span className={`dotc ${r.active ? '' : 'off'}`} />{r.code}</>, `${r.checklistName} (${r.checklist})`, r.notes,
+      r.qty, `${phase.name} (${phase.code})`, ALL(r.location), ALL(r.party), ALL(r.inspector)],
   }[lvl]())
 
+  const title = lvl === 'projects' ? 'Projects' : trail.slice(1).map(t => t[0]).join(' > ')
+  const many = all.length === 1 ? L.one : L.many
   return (
     <>
-      <PageHead title={lvl === 'projects' ? 'Project Setup' : trail.slice(1).map(t => t[0]).join(' › ')}
-        sub={lvl === 'projects'
-          ? `122 projects in FTQ360 (sample of ${PROJECTS.length}). Set up a project, then its phases, locations, equipment and ITPs. Inspectors can't see a project until access is given.`
-          : { phases: 'Phases are inspection streams (Structural, Architectural, MEPFS, T&C, Safety…). Each links to an ITP template.',
-              locations: 'Locations belong to the project and apply to all phases unless a phase is chosen.',
-              equipment: 'Fixed equipment for this phase (gensets, elevator cars, pumps), used by T&C checklists.',
-              itps: 'Which checklists this phase uses. "(All)" leaves location, party and inspector open. Dates are optional.' }[lvl]}>
-        {back && <button className="btn sec" onClick={back[1]}>{I('left', 'sm')} {back[0]}</button>}
-        <button className="btn pri" onClick={() => setAdding(true)}>{I('plus', 'sm')} Add New</button>
-      </PageHead>
-
-      <div className="crumb" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-        {trail.map(([t, fn], i) => (
-          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {i > 0 && I('right', 'sm')}
-            {fn ? <span className="id" onClick={fn}>{t}</span> : <b>{t}</b>}
-          </span>
-        ))}
-      </div>
-
       <div className="split">
-        <div className="card">
-          <div className="ch">
-            <div style={{ display: 'flex', gap: 8, flex: 1, flexWrap: 'wrap' }}>
-              <input className="in" style={{ maxWidth: 260 }} placeholder={`Search ${L.many}…`} value={q} onChange={e => { setQ(e.target.value); setSel(0) }} />
-              <select className="in" style={{ width: 140 }} value={show} onChange={e => { setShow(e.target.value); setSel(0) }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <h1 style={{ fontSize: 20, fontWeight: 600, flex: 1, margin: 0 }}>{title}</h1>
+            {back && <button className="btn pri" onClick={back[1]}>{back[0]}</button>}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+            <button className="btn pri" onClick={() => setAdding(true)}>Add New</button>
+            <button className="btn sec" disabled style={{ opacity: row ? 1 : .6 }}>Selected: {row ? 1 : 0} {row ? L.one : L.many}</button>
+            <button className="btn sec" title="Reorder" aria-label="Reorder" onClick={() => toast('Drag rows to change the sequence')} style={{ padding: '0 10px' }}>{I('grip', 'sm')}</button>
+            <span style={{ flex: 1 }} />
+            {lvl === 'projects' && <span className="sub" style={{ textAlign: 'center', lineHeight: 1.2 }}>Grouping:<br /><b style={{ color: 'var(--g700)', fontWeight: 500 }}>By Sequence</b></span>}
+            <label className="sub" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Show:
+              <select className="in" style={{ width: 100, height: 32 }} value={show} onChange={e => { setShow(e.target.value); setSel(-1) }}>
                 <option>Active</option><option>Inactive</option><option>All</option>
               </select>
+            </label>
+            <input className="in" style={{ width: 220 }} placeholder={`Search ${L.many}...`} value={q} onChange={e => { setQ(e.target.value); setSel(-1) }} />
+          </div>
+          <div className="card" style={{ marginTop: 0 }}>
+            <div className="tw">
+              <table className="t">
+                <thead><tr>
+                  <th style={{ width: 36 }}><input type="checkbox" aria-label="Select all" checked={!!row && rows.length === 1} readOnly /></th>
+                  {cols.map(c => <th key={c}>{c}</th>)}
+                  <th style={{ width: 36 }}><span title="Columns">{I('cog', 'sm')}</span></th>
+                </tr></thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={r.code} className={r === row ? 'sel' : ''} style={{ cursor: 'pointer' }} onClick={() => setSel(r === row ? -1 : i)}>
+                      <td><input type="checkbox" aria-label={`Select ${r.name || r.code}`} checked={r === row} readOnly /></td>
+                      {cells(r).map((c, j) => <td key={j} className={j === 0 ? 'm' : ''}>{c}</td>)}
+                      <td />
+                    </tr>
+                  ))}
+                  <tr><td colSpan={cols.length + 2}>
+                    <button className="lnk" onClick={() => setAdding(true)}>{I('plus', 'sm')} Add {L.one}</button>
+                  </td></tr>
+                </tbody>
+              </table>
             </div>
-            <span className="sub">{rows.length} of {all.length} {low(L)}</span>
-          </div>
-          <div className="tw">
-            <table className="t">
-              <thead><tr>{cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={r.code} className={r === row ? 'sel' : ''} style={{ cursor: 'pointer' }} onClick={() => setSel(i)}>
-                    {cells(r).map((c, j) => <td key={j} className={j === 0 ? 'm' : ''}>{c}</td>)}
-                  </tr>
-                ))}
-                {!rows.length && <tr><td colSpan={cols.length} className="sub" style={{ textAlign: 'center', padding: 28 }}>No {low(L)} yet. Use Add New to create them.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <div className="pag" style={{ justifyContent: 'flex-start' }}>
-            <button className="lnk" onClick={() => setAdding(true)}>{I('plus', 'sm')} Add {L.one}</button>
           </div>
         </div>
 
         {row ? <Panel key={`${listKey}:${row.code}`} lvl={lvl} r={row} proj={proj} phase={phase} phases={phases}
-          onToggle={() => toggle(row)} open={open} set={set} toast={toast} accessOf={accessOf} pickAccess={pickAccess} />
-          : <div className="card"><div className="cb sub" style={{ textAlign: 'center', padding: 40 }}>No {L.one} selected. Pick a row to see its details.</div></div>}
+          onToggle={() => toggle(row)} open={(to, ...x) => { setLastGo(to); open(to, ...x) }} lastGo={lastGo} set={set} toast={toast} accessOf={accessOf} pickAccess={pickAccess} />
+          : <div className="card"><div className="cb" style={{ textAlign: 'center', padding: '28px 20px' }}>
+              <h2 style={{ fontSize: 22, fontWeight: 600, margin: '0 0 12px', paddingBottom: 12, borderBottom: '1px solid var(--g200)' }}>
+                {lvl === 'projects' ? `${FTQ_PROJECTS} ${L.many} (${rows.length} listed)` : `${all.length} ${many} (${rows.length} listed)`}</h2>
+              <p className="sub">No {L.many} selected yet - start by clicking a {L.one} row.</p>
+            </div></div>}
       </div>
 
       {picker && (() => {
@@ -275,11 +274,11 @@ export default function Projects() {
 
 /* ---------- detail panels ---------- */
 
-function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, accessOf, pickAccess }) {
+function Panel({ lvl, r, proj, phase, phases, onToggle, open, lastGo, set, toast, accessOf, pickAccess }) {
   const users = [...PEOPLE.eng, ...PEOPLE.qc, ...PEOPLE.sup, ...PEOPLE.appr].map(p => p[0])
   const head = (goto, opts) => (
     <div className="ch" style={{ gap: 8 }}>
-      {goto ? <GoTo main={goto} label={k => LEVEL[k].many} opts={opts} onGo={to => open(to, lvl === 'projects' ? r.code : undefined, lvl === 'phases' ? r.seq : undefined)} /> : <h3>{LEVEL[lvl].one} details</h3>}
+      {goto !== null ? <GoTo main={lastGo || null} label={k => LEVEL[k].many} opts={opts} onGo={to => open(to, lvl === 'projects' ? r.code : undefined, lvl === 'phases' ? r.seq : undefined)} /> : <span />}
       <RowMenu name={r.name || r.code} onToggle={onToggle} />
     </div>
   )
@@ -287,14 +286,14 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, access
 
   if (lvl === 'projects') return (
     <div className="card">
-      {head('phases', ['phases', 'locations'])}
+      {head('go', ['phases', 'locations'])}
       {body(<>
-        <ActiveSwitch on={r.active} onToggle={onToggle} />
+        <ActiveSwitch on={r.active} onToggle={onToggle} note="(Does not change access to past Inspections)" />
         <Field label="Project Name" v={r.name} />
         <div className="g2e"><Field label="Code" v={r.code} /><Pick label="Division" v={r.div} opts={DIVISIONS} /></div>
         <label className="chk"><span className={`switch ${r.active ? 'on' : ''}`} /> Activate access for automated Print Outs</label>
         <Field label="Email" v={`${r.code.toLowerCase()}_construction@example.com`} />
-        <Pick label="Plan (project-level ITP template)" v="(None)" opts={['(None)', ...PLAN_DEF.map(p => `${p[1]} (${p[0]})`)]} />
+        <Pick label="Plan" v="(None)" opts={['(None)', ...PLAN_DEF.map(p => `${p[1]} (${p[0]})`)]} />
         {(() => { const acc = accessOf(r); return (
           <Access title="Projects Access" rows={[['Checklists', acc.checklists.size, CHECKLISTS.length, () => pickAccess(r, null, 'checklists')],
             ['Resp. Parties', acc.parties.size, PARTIES.length, () => pickAccess(r, null, 'parties')],
@@ -326,10 +325,7 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, access
           ))}
           <Field label="Office Address" ph="Office Address (up to 3 lines)" area />
         </More>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="btn sec" onClick={() => { set({ prProj: r.code }); go('progress') }}>{I('trend', 'sm')} ITP Progress</button>
-        </div>
-        <p className="sub">Changes save automatically.</p>
+
       </>)}
     </div>
   )
@@ -338,30 +334,32 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, access
     const itps = itpsOf(proj, r)
     return (
       <div className="card">
-        {head('locations', ['locations', 'equipment', 'itps'])}
+        {head('go', ['locations', 'equipment', 'itps'])}
         {body(<>
-          <ActiveSwitch on={r.active} onToggle={onToggle} />
+          <ActiveSwitch on={r.active} onToggle={onToggle} note="(Does not change access to past Inspections)" />
           <Field label="Phase Name" v={r.name} />
           <Field label="Code" v={r.code} />
           <div className="f">
-            <label>Plan (ITP template)</label>
+            <label>Plan</label>
             <select className="in" defaultValue={r.plan ? planLabel(r.plan) : '(None)'}
               onChange={e => toast(e.target.value === '(None)' ? 'Plan removed — existing ITPs are kept' : `Plan set — ITPs for its checklists will be added to ${r.code}`)}>
               {['(None)', ...PLAN_DEF.map(p => `${p[1]} (${p[0]})`)].map(o => <option key={o}>{o}</option>)}
             </select>
-            <p className="sub" style={{ marginTop: 6 }}>{itps.length} ITPs · {itps.filter(t => t.inspections.length).length} with inspections</p>
           </div>
-          {(() => { const acc = accessOf(proj, r); return (
-            <Access title="Phases Access" rows={[['Checklists', acc.checklists.size, CHECKLISTS.length, () => pickAccess(proj, r, 'checklists')],
-              ['Resp. Parties', acc.parties.size, PARTIES.length, () => pickAccess(proj, r, 'parties')],
-              ['Inspectors', acc.users.size, ALL_PEOPLE.length, () => pickAccess(proj, r, 'users')]]} />) })()}
+          <div className="f">
+            <label>Phases Access</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--g400)', fontSize: 13 }}>
+              <span>Checklists filter is set at the Project level.</span>
+              <span>Resp. Parties filter is set at the Project level.</span>
+              <span>Inspector access is controlled at the Project level.</span>
+            </div>
+          </div>
           <div className="f"><label>References</label><button className="lnk" style={{ padding: 0 }} onClick={() => toast('Add a file, link or note')}>{I('plus', 'sm')} Add reference</button></div>
           <More>
             <Field label="Sequence" v={String(r.seq)} />
             <Field label="Email" />
             <Field label="Notes" area />
           </More>
-          <p className="sub">Changes save automatically.</p>
         </>)}
       </div>
     )
@@ -417,15 +415,6 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, access
           <Pick label="Insp. Affiliation" v="(All Affiliation)" opts={['(All Affiliation)', 'QMD', 'Construction']} />
           <Pick label="Insp. Type" v="(All Insp. Types)" opts={['(All Insp. Types)', inspTypeFor(cl.code)].filter(Boolean)} />
         </div>
-        <div className="f">
-          <label>Inspections</label>
-          {r.inspections.length ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {r.inspections.map(id => <span key={id} className="id" onClick={() => go(`inspection/${id}`)}>{id}</span>)}
-              <span className="sub">· {r.pct}% done</span>
-            </div>
-          ) : <span className="sub">None yet</span>}
-        </div>
         <More>
           <Field label="GPS Location" />
           <Field label="Sequence" v={String(r.seq)} />
@@ -433,7 +422,6 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, access
           <div className="g2e"><div className="f"><label>Start Date</label><input className="in" type="date" /></div><div className="f"><label>Due Date</label><input className="in" type="date" /></div></div>
           <Field label="Location/Ref#" area />
         </More>
-        <p className="sub">Changes save automatically.</p>
       </>)}
     </div>
   )
