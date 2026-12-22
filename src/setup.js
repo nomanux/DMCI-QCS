@@ -23,11 +23,12 @@ export const planLabel = code => {
 }
 
 /** Inspector affiliation and type an ITP line expects, from the checklist code prefix. */
-export const affilFor = code => code.startsWith('QMD') || code.startsWith('TNC') ? 'QMD' : 'Construction'
+const preOf = code => (CHECKLISTS.find(c => c.code === code) || {}).pre || code.split('-')[0]
+export const affilFor = code => ['QMD', 'TNC'].includes(preOf(code)) ? 'QMD' : 'Construction'
 export const inspTypeFor = code => ({
   QMD: 'QMD-Inspector/Auditor', CQC: 'Construction-CQC Inspector', NCR: 'Construction-CQC Inspector',
   TNC: 'QMD-T&C Engineer', SFT: 'Construction-Safety Officers', PCG: 'Construction-PC', LNG: 'Construction-Survey',
-})[code.split('-')[0]]
+})[preOf(code)]
 
 /* ---------- phases ----------
  * FTQ360 phases are discipline streams. The sample inspections use the first ones (data.js);

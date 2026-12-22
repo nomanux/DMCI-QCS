@@ -8,7 +8,7 @@ const LOG = [
   [dOff(0) + ' 11:02', 'Anna Lim', 'Project', 'Updated project/phase permissions for Project SGR under Division Construction'],
   [dOff(0) + ' 10:40', 'Anna Lim', 'User', 'Created User gtan'],
   [dOff(1) + ' 16:15', 'Anna Lim', 'User', 'Modified User kuy (merged kuyMPP2, kuy-PGM)'],
-  [dOff(1) + ' 15:02', 'Romeo Dizon', 'Checklist', 'Modified Checklist CQC-FM-021 (v4.0 draft)'],
+  [dOff(1) + ' 15:02', 'Romeo Dizon', 'Checklist', 'Modified Checklist QC-CW-001.09'],
   [dOff(1) + ' 09:30', 'Romeo Dizon', 'Correction Classification', 'Added Correction Classification 4.01'],
   [dOff(2) + ' 13:11', 'Anna Lim', 'Responsible Party', 'Updated access for AquaSeal Waterproofing (4 projects)'],
   [dOff(2) + ' 10:05', 'Anna Lim', 'Inspection', 'Delegated IRF-KLH-0035 to Nina Villanueva'],

@@ -98,19 +98,19 @@ function AddModal({ lvl, nextCode, parent, onClose, onCreate }) {
 
 /** Add New ▾ → "Add from Checklist" (checkpoints) or "Browse Library" (checklists). */
 function CopyModal({ lvl, current, onClose, onCopy }) {
-  const others = CHECKLISTS.filter(c => c.code !== current)
+  const others = FTQ_CHECKLISTS.filter(c => c.code !== current && (lvl === 'checklists' || ftqCheckpointsOf(c.code)))
   const [src, setSrc] = useState(others[0].code)
   const [picked, setPicked] = useState({})
-  const rows = checkpointsOf(src).filter(r => !r.parent)
+  const rows = (ftqCheckpointsOf(src) || []).filter(r => !r.parent)
   const n = Object.values(picked).filter(Boolean).length
   if (lvl === 'checklists') return (
     <Modal title="Browse Library" onClose={onClose} width={640}
       foot={<><button className="btn sec" onClick={onClose}>Cancel</button><button className="btn pri" onClick={() => onCopy({ src })}>Copy to my checklists</button></>}>
       <div className="tree" style={{ border: '1px solid var(--g200)', borderRadius: 8, maxHeight: 340, overflow: 'auto' }}>
-        {CHECKLISTS.map(c => (
+        {FTQ_CHECKLISTS.map(c => (
           <label className="trow chk" key={c.code} style={{ cursor: 'pointer' }}>
             <input type="radio" name="lib" checked={src === c.code} onChange={() => setSrc(c.code)} />
-            <span style={{ flex: 1 }}>{c.name}</span><span className="sub">{c.code} · {checkpointsOf(c.code).length} checkpoints</span>
+            <span style={{ flex: 1 }}>{c.name}</span><span className="sub">{c.code} · {c.cps} checkpoints</span>
           </label>
         ))}
       </div>
@@ -207,7 +207,7 @@ export default function Checklists({ id }) {
   const { toast } = useStore()
   // The checkpoints drilldown lives in the hash (#/checklists/<code>) so the
   // browser's Back button returns to the checklist list, not the previous page.
-  const clCode = id || null
+  const clCode = id ? decodeURIComponent(id) : null   // FTQ360 codes can contain spaces (e.g. SAFETY AUDIT)
   const [selKey, setSelKey] = useState(null)
   const [q, setQ] = useState('')
   const [show, setShow] = useState('Active')
@@ -232,14 +232,15 @@ export default function Checklists({ id }) {
     setPeek(p => (p && p.code === code ? null : { code, at: { x: r.left - 8, top: r.top, bottom: r.bottom } }))
   }
 
-  const allCl = [...CHECKLISTS, ...(added.checklists || []), ...FTQ_CHECKLISTS]
+  // The list is DMCI's FTQ360 checklists; checklists added in this session come after them.
+  const allCl = [...FTQ_CHECKLISTS, ...(added.checklists || [])]
   const cl = allCl.find(c => c.code === clCode)
-  const ftq = !!(cl && cl.ftq)
+  const ftq = false   // every checklist can be edited in this session
   // An unknown or stale code (e.g. after switching source) falls back to the list.
   const lvl = cl ? 'checkpoints' : 'checklists'
   const cpsOf = code => {
     if (FTQ_CHECKLISTS.some(c => c.code === code)) return (ftqCheckpointsOf(code) || []).map(r => (`cp:${r.id}` in inactive ? { ...r, active: !inactive[`cp:${r.id}`] } : r))
-    const base = CHECKLISTS.some(c => c.code === code) ? checkpointsOf(code) : (added[`src:${code}`] ? checkpointsOf(added[`src:${code}`]) : [])
+    const base = added[`src:${code}`] ? (ftqCheckpointsOf(added[`src:${code}`]) || []) : []
     return [...base, ...(added[`cps:${code}`] || [])].map(r => (`cp:${r.id}` in inactive ? { ...r, active: !inactive[`cp:${r.id}`] } : r))
   }
   const clRows = allCl.map(c => (`cl:${c.code}` in inactive ? { ...c, active: !inactive[`cl:${c.code}`] } : c))
@@ -253,7 +254,7 @@ export default function Checklists({ id }) {
   const selCl = lvl === 'checklists' ? clRows.find(c => c.code === selKey) || null : null
   const selCp = lvl === 'checkpoints' ? cps.find(r => r.id === selKey) || null : null
 
-  const openCps = code => { setSelKey(null); setQ(''); setExpanded({}); go('checklists/' + code) }
+  const openCps = code => { setSelKey(null); setQ(''); setExpanded({}); go('checklists/' + encodeURIComponent(code)) }
   const backToLists = () => { setSelKey(clCode); setQ(''); go('checklists') }
 
   const nextCl = `CT${255 + (added.checklists || []).length}`
@@ -285,13 +286,13 @@ export default function Checklists({ id }) {
   const copy = ({ src, ids }) => {
     setModal(null)
     if (lvl === 'checklists') {
-      const s = CHECKLISTS.find(c => c.code === src)
+      const s = FTQ_CHECKLISTS.find(c => c.code === src)
       const made = { ...s, code: `CT${255 + (added.checklists || []).length}`, name: `${s.name} (copy)`, active: true }
       setAdded(a => ({ ...a, checklists: [...(a.checklists || []), made], [`src:${made.code}`]: src }))
       setSelKey(made.code)
       return toast(`Copied ${s.code} as ${made.code}`)
     }
-    const srcRows = checkpointsOf(src)
+    const srcRows = ftqCheckpointsOf(src) || []
     const pick = srcRows.filter(r => ids.includes(r.id) || ids.includes(r.parent))
     let id = Date.now()
     let n = cps.filter(r => !r.parent).length
@@ -422,9 +423,8 @@ export default function Checklists({ id }) {
         </div>
 
         {lvl === 'checklists' && selCl && <ChecklistPanel key={selCl.code} c={selCl} onGo={() => openCps(selCl.code)}
-          acc={selCl.ftq ? null : accessOf(selCl)}
-          onPick={kind => (selCl.ftq ? (kind === 'projects' && FTQ_ACCESS[selCl.code] ? setPicker({ code: selCl.code, kind: 'ftqProjects' })
-            : toast('Names are not synced from FTQ360 (they are people).')) : setPicker({ code: selCl.code, kind }))}
+          acc={CHECKLISTS.some(x => x.code === selCl.code) || !selCl.ftq ? accessOf(selCl) : null}
+          onPick={kind => setPicker({ code: selCl.code, kind })}
           onToggle={() => setInactive(s => ({ ...s, [`cl:${selCl.code}`]: selCl.active }))} />}
         {lvl === 'checkpoints' && selCp && <CheckpointPanel key={selCp.id} r={selCp} cl={cl}
           onToggle={() => setInactive(s => ({ ...s, [`cp:${selCp.id}`]: selCp.active }))} />}
@@ -474,10 +474,7 @@ export default function Checklists({ id }) {
 function ChecklistPanel({ c, onGo, onToggle, acc, onPick }) {
   const d = detailsOf(c)
   const catCode = (CATS.find(x => x[0] === c.cat) || [])[1]
-  const fa = c.ftq ? FTQ_ACCESS[c.code] : null
-  const rows = c.ftq
-    ? (fa ? [['Projects', fa.projects.length, FTQ_TOTALS.projects, () => onPick('projects')], ['Resp. Parties', fa.parties, FTQ_TOTALS.parties, () => onPick('parties')],
-        ['Inspectors', fa.inspectors, FTQ_TOTALS.inspectors, () => onPick('users')]] : null)
+  const rows = !acc ? null
     : [['Projects', new Set([...acc.projects].map(k => k.split(':')[0])).size, PROJECTS.length, () => onPick('projects')],
         ['Resp. Parties', acc.parties.size, PARTIES.length, () => onPick('parties')],
         ['Inspectors', acc.users.size, ALL_USERS, () => onPick('users')]]

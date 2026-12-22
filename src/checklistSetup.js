@@ -11,7 +11,7 @@ import { SECTIONS } from './pages/sections.js'
 
 /** FTQ360 checklist types (Add Checklist → Type). */
 export const CHECKLIST_TYPES = ['Standard Checklist', 'Building Block', 'Corrective Action', 'Equipment Checklist']
-export const typeOfChecklist = c => (c.code.startsWith('TNC') ? 'Equipment Checklist' : 'Standard Checklist')
+export const typeOfChecklist = c => c.type || 'Standard Checklist'
 
 /** FTQ360 checkpoint types, grouped by how they behave on the inspection screen. */
 export const CP_TYPES = [
@@ -157,7 +157,7 @@ const signoff = (base, labels) => [
 /** Any other checklist: General header, the category's sample checkpoints, sign-off. */
 function generic(c, base) {
   const pool = CPPOOL[c.cat] || ['Work done per approved drawing', 'Materials as per approved submittal', 'Area cleaned after work']
-  const equip = c.code.startsWith('TNC')
+  const equip = c.pre === 'TNC'
   const out = [
     cp({ id: base, type: 'Header', text: 'General' }),
     ...(equip ? [cp({ id: base + 1, type: 'Equipment', text: 'Equipment tag / serial no.', mand: { checkpoint: 1 } })] : []),
@@ -176,9 +176,9 @@ export function checkpointsOf(code) {
   const i = CHECKLISTS.findIndex(c => c.code === code)
   const c = CHECKLISTS[i]
   const base = 20000 + i * 100
-  const rows = code === 'QMD-FM-003' ? fromSections()
+  const rows = i === 0 ? fromSections()
     : c.cat === 'Nonconformance (NCR)' ? ncr()
-    : code === 'CQC-FM-021' ? concrete(base)
+    : i === 3 ? concrete(base)
     : c.cat === 'Safety' ? safety(base)
     : generic(c, base)
   const prefix = `CT${101 + i}`

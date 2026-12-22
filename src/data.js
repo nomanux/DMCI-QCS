@@ -22,20 +22,23 @@ const SITES=[
  {code:'FAR',name:'Fairlane Residences',div:'Construction',loc:'Pasig',active:false,ins:3301,phases:['Post-Construction']},
 ];
 export const CATS=[['Architectural','ar','Quality','Architectural works'],['Bored Pile','bp','Quality','Bored pile drilling and casting works'],['Civil Works','cw','Quality',''],['Concrete','cc','Quality',''],['Doors and Windows','d&w','Quality',''],['Drywall Ceiling Works','dcw','Quality',''],['Electrical','el','Quality',''],['Elevator','elv','Quality',''],['Fire Protection','fp','Quality',''],['Formworks','fw','Quality',''],['Plumbing / Sanitary','pl','Quality',''],['Waterproofing','wp','Quality',''],['Testing & Commissioning','tc','Quality',''],['Post-Construction','pcg','Quality','Unit turnover and punchlist'],['Nonconformance (NCR)','ncr','Quality','Nonconformance reports'],['Safety','sf','Safety','Site safety inspections'],['Line & Grade','lg','Quality','Survey works']];
+/* Checklists as they are in DMCI's FTQ360 (code, name, type, category, checkpoint count).
+   `cat` is the sample trade used to link checklists to plans, parties and sample checkpoints;
+   `pre` keeps the sample inspection IDs (QMD-/CQC-) stable. */
 export const CHECKLISTS=[
- {code:'QMD-FM-003',name:'Architectural – Pre-waterproofing Checklist (Non-Unit Areas)',cat:'Waterproofing',cps:18,flow:'With prerequisites',ver:'v3.1',active:true},
- {code:'QMD-FM-008',name:'Architectural – Kitchen Cabinet Installation Checklist',cat:'Architectural',cps:14,flow:'Non-sequential',ver:'v2.0',active:true},
- {code:'QMD-FM-012',name:'Architectural – Drywall Ceiling Works Checklist',cat:'Drywall Ceiling Works',cps:22,flow:'Segmented',ver:'v1.4',active:true},
- {code:'CQC-FM-021',name:'Structural – Concrete Pouring (Formworks · Rebar · MEP Sleeves)',cat:'Concrete',cps:31,flow:'With prerequisites',ver:'v4.0',active:true},
- {code:'CQC-FM-034',name:'Electrical – Lightning Arrester / Grounding System',cat:'Electrical',cps:12,flow:'Sequential',ver:'v1.2',active:true},
- {code:'CQC-FM-041',name:'Plumbing – Water Line Pressure Test',cat:'Plumbing / Sanitary',cps:9,flow:'Sequential',ver:'v1.0',active:true},
- {code:'TNC-FM-007',name:'T&C – Generator Set Load Test',cat:'Testing & Commissioning',cps:16,flow:'Segmented',ver:'v2.2',active:true},
- {code:'TNC-FM-009',name:'T&C – Elevator Acceptance Checklist',cat:'Elevator',cps:107,flow:'Segmented',ver:'v3.0',active:true},
- {code:'CQC-FM-019',name:'Structural – Bored Pile Drilling Request (Prior to Drilling)',cat:'Bored Pile',cps:15,flow:'Sequential',ver:'v1.3',active:true},
- {code:'NCR-FM-001',name:'NCR – Nonconformance Report (Structural)',cat:'Nonconformance (NCR)',cps:8,flow:'Sequential',ver:'v1.1',active:true},
- {code:'SFT-FM-004',name:'Safety – Scaffolding Inspection',cat:'Safety',cps:20,flow:'Sequential',ver:'v1.0',active:true},
- {code:'PCG-FM-002',name:'Post-Construction – Unit Turnover Punchlist',cat:'Post-Construction',cps:46,flow:'Segmented',ver:'v2.1',active:true},
- {code:'LNG-FM-002',name:'Line & Grade – Column Layout Verification',cat:'Line & Grade',cps:8,flow:'Sequential',ver:'v1.1',active:false},
+ {code:'QC-CW-005.7',name:'Pre-waterproofing Checklist (for Non-Unit Areas / Common Areas)',ftqCat:'Architectural (ar)',type:'Standard Checklist',cat:'Waterproofing',pre:'QMD',cps:64,flow:'With prerequisites',ver:'v3.1',active:true},
+ {code:"QC-FW-008'.1",name:'Kitchen Cabinet Installation Checklist',ftqCat:'Architectural (ar)',type:'Standard Checklist',cat:'Architectural',pre:'QMD',cps:33,flow:'Non-sequential',ver:'v2.0',active:true},
+ {code:'QC-FW-002A.08',name:'Suspended Ceiling/Cladding Closure Checklist (Prior Framing)',ftqCat:'Architectural (ar)',type:'Standard Checklist',cat:'Drywall Ceiling Works',pre:'QMD',cps:79,flow:'Segmented',ver:'v1.4',active:true},
+ {code:'QC-CW-001.09',name:'Concrete Pouring Request for Beams and Slabs',ftqCat:'Structural (st)',type:'Standard Checklist',cat:'Concrete',pre:'CQC',cps:159,flow:'With prerequisites',ver:'v4.0',active:true},
+ {code:'DMCI-QMD-T&C-MEPFS-Form-01.1',name:'*Lightning Arrester/Grounding System',ftqCat:'T&C-MEP-Electrical (10011 TCEE)',type:'Standard Checklist',cat:'Electrical',pre:'CQC',cps:35,flow:'Sequential',ver:'v1.2',active:true},
+ {code:'CN-FM-040',name:'Hydrostatic Pressure Test Form',ftqCat:'MEPF (mepf)',type:'Standard Checklist',cat:'Plumbing / Sanitary',pre:'CQC',cps:77,flow:'Sequential',ver:'v1.0',active:true},
+ {code:'DMCI-QMD-T&C-MEPFS-Form-02.1',name:'*Generator Set',ftqCat:'T&C-MEP-Electrical (10011 TCEE)',type:'Standard Checklist',cat:'Testing & Commissioning',pre:'TNC',cps:70,flow:'Segmented',ver:'v2.2',active:true},
+ {code:'DMCI-QMD-T&C-MEPFS-Form-09.1',name:'*Elevator',ftqCat:'T&C-Mechanical (10019 TCMEC)',type:'Standard Checklist',cat:'Elevator',pre:'TNC',cps:119,flow:'Segmented',ver:'v3.0',active:true},
+ {code:'QC-CW-019A',name:'Bored Pile Drilling Request (Prior to Drilling)',ftqCat:'Structural (st)',type:'Standard Checklist',cat:'Bored Pile',pre:'CQC',cps:33,flow:'Sequential',ver:'v1.3',active:true},
+ {code:'NCR-ST',name:'Nonconformance Report (Structural)',ftqCat:'NCR (Structural) (NCR-ST)',type:'Standard Checklist',cat:'Nonconformance (NCR)',pre:'NCR',cps:49,flow:'Sequential',ver:'v1.1',active:true},
+ {code:'SAFETY AUDIT',name:'SAFETY AUDIT (JOBSITE AUDIT)',ftqCat:'Safety (sa)',type:'Standard Checklist',cat:'Safety',pre:'SFT',cps:102,flow:'Sequential',ver:'v1.0',active:true},
+ {code:'PCG-FM-046.6',name:'PCG Dress-up Checklist Form',ftqCat:'Post-Construction Group (PCG)',type:'Standard Checklist',cat:'Post-Construction',pre:'PCG',cps:1226,flow:'Segmented',ver:'v2.1',active:true},
+ {code:'CT245',name:'Vertical Structure Monitoring Form',ftqCat:'Post-concreting (Survey) (pcs)',type:'Standard Checklist',cat:'Line & Grade',pre:'LNG',cps:254,flow:'Sequential',ver:'v1.1',active:true},
 ];
 export const PARTIES=[
  {n:'AquaSeal Waterproofing',c:'AQS-WP',org:'Subcontractor',cat:'Waterproofing',em:'qa@aquaseal.example.com',pj:4,cl:6,on:true},
@@ -75,7 +78,7 @@ export const INS=[{id:'QMD-3111220',irf:'IRF-SGR-0412',cl:0,proj:'SGR',ph:'Archi
 {const WFS=['ForQC','Returned','ForReview','ForApproval','Approved','Approved','Approved','Approved','Partial','Draft','Aborted','Approved'];
  const clFor={'Structural QC Inspection':[3,8,9],'Architectural QC Inspection':[0,1,2,4],'MEPFS Inspection':[4,5],'Testing & Commissioning MEPFS':[6,7],'Post-Construction':[11]};
  for(let i=1;i<36;i++){const p=pick(SITES.slice(0,5));const ph=pick(p.phases);const cl=pick(clFor[ph]||[0]);const wf=WFS[i%WFS.length];
-  const fl=2+Math.floor(rnd()*14);const pre=CHECKLISTS[cl].code.slice(0,3);const st=wfToSt[wf];
+  const fl=2+Math.floor(rnd()*14);const pre=CHECKLISTS[cl].pre;const st=wfToSt[wf];
   INS.push({id:`${pre==='TNC'||pre==='CQC'||pre==='NCR'?'CQC':'QMD'}-${3111220-i*3}`,irf:`IRF-${p.code}-0${400-i*2}`,cl,proj:p.code,ph,loc:`${pick(SITE_LOCS[p.code])} · ${fl}F`,ref:`Units ${fl}0${1+Math.floor(rnd()*4)}–${fl}${10+Math.floor(rnd()*5)}`,rp:Math.floor(rnd()*11),eng:Math.floor(rnd()*4),qc:Math.floor(rnd()*5),wf,st,
    pct:wf==='Draft'?10:wf==='ForQC'?Math.floor(30+rnd()*50):wf==='Returned'?80:wf==='Partial'?55:wf==='Aborted'?40:100,def:wf==='Returned'?1+Math.floor(rnd()*4):wf==='Aborted'?3:wf==='Partial'?2:Math.floor(rnd()*2),d:Math.floor(i*1.6),age:['ForQC','Returned','ForReview','ForApproval','Partial'].includes(wf)?`${1+Math.floor(rnd()*5)}d`:'—'});}
 }

@@ -92,9 +92,15 @@ const CPT_COLS = ['id', 'checklist_code', 'section', 'seq', 'text', 'hint', 'man
   'mand_attachment', 'mand_observation', 'mand_communication', 'mand_reason', 'mand_correction',
   'auto_buttons', 'group_adjacent', 'use_once', 'locked_to']
 const cpTemplates = []
-CHECKLISTS.forEach(c => {
+/* Real FTQ360 checkpoints where they were synced. The pre-waterproofing checklist keeps the sample
+   checkpoints answered on inspection QMD-3111220. Other checklists have no templates here (not synced). */
+const MAND0 = { checkpoint: 0, attachment: 0, observation: 0, communication: 0, reason: 0, correction: 0 }
+CHECKLISTS.forEach((c, i) => {
   let section = null
-  checkpointsOf(c.code).forEach(r => {
+  const real = ftqCheckpointsOf(c.code)
+  const list = real ? real.slice().sort((a, b) => (a.parent ? 1 : 0) - (b.parent ? 1 : 0)).map(r => ({ ...r, cat: null, mand: MAND0 }))
+    : i === 0 ? checkpointsOf(c.code) : []
+  list.forEach(r => {
     if (r.type === 'Header' && !r.parent) section = r.text
     const m = r.mand
     cpTemplates.push([r.id, c.code, section || 'General', r.seq, r.text, r.hint || null, m.checkpoint, r.type === 'Approval' ? 1 : 0, r.prereq || null,
@@ -113,6 +119,7 @@ const checkpointTypes = [
   ['Approval', 'approval', 'Approved/Corrected/Open/NA', 0], ['Data', 'data', null, 0], ['Half-width Data', 'data', null, 0],
   ['Equipment', 'data', null, 0], ['Header', 'layout', null, 0], ['Safety Header', 'layout', null, 0],
   ['Inspector Instructions', 'layout', null, 0], ['Image', 'media', null, 0], ['Dynamic Checkpoint Button', 'dynamic', null, 0],
+  ['Dynamic Table Button', 'dynamic', null, 0], ['Dynamic Table Column', 'data', null, 0],
   ...['Budget', 'Cleanliness', 'Productivity', 'Project Management', 'Quality', 'Safety', 'Schedule', 'Teamwork'].map(k => [`Score-${k}`, 'score', '1–5 stars', 0]),
 ]
 const extraCats = [['sig', 'Signatory', 'Quality', 'Signature checkpoints routed to Pending Approvals']]
@@ -207,9 +214,9 @@ const runs = [
 /* ---------- inspection detail: NCR answers, attachments, messages, corrective actions ---------- */
 const NCR_INS = (INS.find(x => CHECKLISTS[x.cl].code === NCR) || {}).id
 const ncrAnswers = NCR_INS ? [
-  [9102, 9002, null, 'NCR-KLH-0007'], [9104, 9004, null, 'Subcontractor'], [9106, 9006, null, 'Minor'],
-  [9108, 9008, 'FIXED', null], [9112, 9012, null, 'No'], [9114, 9014, null, '0'], [9115, 9015, null, '12500'],
-  [9116, 9016, null, '6'], [9117, 9017, null, '4800'],
+  [9102, 3720766, null, 'NCR-KLH-0007'], [9104, 3720770, null, 'Subcontractor'], [9106, 3749156, null, 'Minor'],
+  [9108, 5176896, 'FIXED', null], [9112, 3750632, null, 'No'], [9114, 6265419, null, '0'], [9115, 6265421, null, '12500'],
+  [9116, 6265422, null, '6'], [9117, 6265423, null, '4800'],
 ].map(([id, t, st, v]) => [id, NCR_INS, t, st, st ? 'Formwork misaligned at grid C-4; re-aligned and re-checked' : null, null,
   st ? '0.08' : null, null, null, null, null, 0, st ? 2 : 0, v]) : []
 const CARLA = userId('Carla Mendoza')
@@ -233,7 +240,7 @@ attachments.push(['gps', 'QMD-3111220', 102233569, null, null, 14.5794, 121.0359
 const messages = [
   [1, 'QMD-3111220', 102233570, CARLA, '2026-12-21 10:20', 'Primer missed near the drain at unit 421. Please redo before membrane.'],
   [2, 'QMD-3111220', 102233570, userId('Rafael Santos'), '2026-12-21 13:05', 'Noted, crew will redo this afternoon. Will mark ready for review.'],
-  [3, NCR_INS, 9008, userId('Dante Ramos'), '2026-12-15 09:40', 'Add the re-check photo before I sign.'],
+  [3, NCR_INS, 9108, userId('Dante Ramos'), '2026-12-15 09:40', 'Add the re-check photo before I sign.'],
 ].filter(m => m[1])
 const correctiveActions = [
   [1, 'QMD-3111220', 'Re-apply primer at drain areas of units 411/421; repeat coverage check', '4.01', 'AQS-WP', '2026-12-23', null, CARLA],
@@ -274,7 +281,7 @@ sql += rows('project_locations', ['id', 'project_code', 'phase_seq', 'code', 'na
 sql += rows('project_equipment', ['id', 'project_code', 'phase_seq', 'location_id', 'code', 'name'], equipment)
 sql += rows('categories', ['code', 'name', 'type', 'notes'], [...CATS.map(c => [c[1], c[0], c[2], c[3] || null]), ...extraCats])
 sql += rows('checklists', ['code', 'name', 'category_code', 'workflow_type', 'version', 'checkpoint_count', 'active', 'checklist_type', 'author', 'effective_date', 'approved_by'],
-  CHECKLISTS.map(c => [c.code, c.name, catCode(c.cat), c.flow, c.ver, countOf(c.code), c.active ? 1 : 0, typeOfChecklist(c), 'QMD Document Control', '2026-01-15', 'QMD Head']))
+  CHECKLISTS.map(c => [c.code, c.name, catCode(c.cat), c.flow, c.ver, c.cps, c.active ? 1 : 0, typeOfChecklist(c), 'QMD Document Control', '2026-01-15', 'QMD Head']))
 sql += rows('checkpoint_types', ['code', 'kind', 'status_set', 'can_create_deficiency'], checkpointTypes)
 sql += rows('checkpoint_templates', CPT_COLS, cpTemplates)
 sql += rows('responsible_parties', ['code', 'name', 'org_type', 'category_code', 'email', 'active', 'notes', 'printouts_enabled'],

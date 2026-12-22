@@ -134,7 +134,7 @@ function DeficiencyAnalysis() {
       <div className="tiles mt">
         <Tile t="By division"><Bars rows={[['Construction', 498210], ['Construction-DPMC', 34433]]} cls="r" /></Tile>
         <Tile t="By project"><Bars rows={PROJECTS.slice(0, 5).map((p, i) => [p.name, [6120, 5480, 4410, 3920, 2210][i]])} cls="r" /></Tile>
-        <Tile t="By deficiency category"><Bars rows={sc(countBy(DEFS, d => CHECKLISTS[d.cl].cat).slice(0, 5), 1800)} cls="r" /></Tile>
+        <Tile t="By deficiency category"><Bars rows={sc(countBy(DEFS, d => CHECKLISTS[d.cl].ftqCat).slice(0, 5), 1800)} cls="r" /></Tile>
         <Tile t="By checklist"><Bars rows={sc(countBy(DEFS, d => CHECKLISTS[d.cl].code).slice(0, 5), 1800)} cls="r" /></Tile>
       </div>
       <div className="tiles mt">
@@ -164,7 +164,7 @@ function OpenDeficiencies() {
       <div className="tiles mt">
         <Tile t="Deficiency responsible party"><Bars rows={countBy(open, d => d.rp)} cls="r" /></Tile>
         <Tile t="Checklist"><Bars rows={countBy(open, d => CHECKLISTS[d.cl].code)} cls="r" /></Tile>
-        <Tile t="Category of deficiency"><Bars rows={countBy(open, d => CHECKLISTS[d.cl].cat)} cls="r" /></Tile>
+        <Tile t="Category of deficiency"><Bars rows={countBy(open, d => CHECKLISTS[d.cl].ftqCat)} cls="r" /></Tile>
         <Tile t="Stats">
           <dl className="kv" style={{ gridTemplateColumns: '1fr auto' }}>
             <dt>Open deficiencies</dt><dd>1,284</dd>
@@ -216,10 +216,10 @@ function PartyPerformance() {
           <table className="t">
             <thead><tr><th>Checkpoint</th><th>Checklist</th><th>Responsible party</th><th>Occurrences</th><th>Avg. days to fix</th></tr></thead>
             <tbody>
-              {[['Hanger rod spacing ≤ 1.2 m', 'QMD-FM-012', 'BuildRite Ceiling Systems', 9, 4.3],
-              ['Primer coverage uniform, no missed areas', 'QMD-FM-003', 'AquaSeal Waterproofing', 7, 2.1],
-              ['Surface free from honeycomb after stripping', 'CQC-FM-021', 'Civil Works – In-house', 5, 3.6],
-              ['Paint finish free from runs / sags', 'PCG-FM-002', 'ColorPro Painting', 4, 1.8]].map(r => (
+              {[['Hanger rod spacing ≤ 1.2 m', 'QC-FW-002A.08', 'BuildRite Ceiling Systems', 9, 4.3],
+              ['Primer coverage uniform, no missed areas', 'QC-CW-005.7', 'AquaSeal Waterproofing', 7, 2.1],
+              ['Surface free from honeycomb after stripping', 'QC-CW-001.09', 'Civil Works – In-house', 5, 3.6],
+              ['Paint finish free from runs / sags', 'PCG-FM-046.6', 'ColorPro Painting', 4, 1.8]].map(r => (
                 <tr key={r[0]}>
                   <td className="m">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td>
                   <td><span className="pill red">{r[3]}</span></td><td>{r[4]}</td>

@@ -184,7 +184,7 @@ export default function Modals() {
     <MWrap title="Add Checkpoint" foot={<>{Cancel}<Done label="Create Checkpoint" msg="Checkpoint added" /></>}>
       <div className="f"><label>Text <i>*</i></label><textarea className="in" placeholder="If multiple checkpoints will be created, add one line per checkpoint (up to 100)." /></div>
       <div className="g2e">
-        <div className="f"><label>Code</label><input className="in" defaultValue="CQC-FM-021-32" /></div>
+        <div className="f"><label>Code</label><input className="in" defaultValue="CT104-32" /></div>
         <FSel label="Segment" opts={['Formworks', 'Rebar', 'MEP Sleeves', 'Pour', 'Sign-off']} />
       </div>
       <div className="g2e">
@@ -204,7 +204,7 @@ export default function Modals() {
     <MWrap title="Add Checklist" foot={<>{Cancel}<Done label="Create Checklist" msg="Checklist created" /></>}>
       <div className="f"><label>Title <i>*</i></label><textarea className="in" placeholder="If multiple checklists will be created, add one line per checklist (up to 100)." /></div>
       <div className="g2e">
-        <div className="f"><label>Code</label><input className="in" defaultValue="QMD-FM-013" /></div>
+        <div className="f"><label>Code</label><input className="in" defaultValue="CT255" /></div>
         <FSel label="Category" opts={CATS.map(c => c[0])} />
       </div>
       <FSel label="Type" opts={['Standard Checklist', 'Safety Checklist', 'Nonconformance Report']} />
@@ -302,7 +302,7 @@ export default function Modals() {
       <div style={{ background: 'var(--g100)', padding: 18, borderRadius: 8 }}>
         <div style={{ background: '#fff', padding: 24, boxShadow: '0 2px 8px rgba(0,0,0,.08)', fontSize: 11, lineHeight: 1.6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid var(--p500)', paddingBottom: 8, marginBottom: 10 }}>
-            <b style={{ color: 'var(--p500)', fontSize: 13 }}>DMCI HOMES · QMD-FM-003</b><span>QMD-3111220</span>
+            <b style={{ color: 'var(--p500)', fontSize: 13 }}>DMCI HOMES · QC-CW-005.7</b><span>QMD-3111220</span>
           </div>
           <b>Architectural – Pre-waterproofing Checklist</b><br />
           Sage Residences · Tower 1 · 4F · IRF-SGR-0412 · Status: Incomplete (w/Open)

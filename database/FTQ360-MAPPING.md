@@ -166,7 +166,7 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 - QCS additions from the BRD (workflow type, segment lock, prerequisites, versions) are kept in their own "new in QCS" sections.
 - The data comes from `src/checklistSetup.js`, which also fills `checkpoint_templates` in the demo database.
 
-**Synced sample (22 Dec 2026, read-only):** `src/ftq360Sync.js` and the `ftq_*` tables in the demo DB hold real DMCI data. In the app, pick **Source: FTQ360 synced** on Checklist Setup to see it.
+**Synced sample (22 Dec 2026):** `src/ftq360Sync.js` and the `ftq_*` tables in the demo DB hold real DMCI data. Checklist Setup lists these real FTQ360 checklists, and the sample inspections use 13 of them (e.g. QMD-3111220 uses QC-CW-005.7 Pre-waterproofing).
 - **What's included:** all 165 active checklists (3 test/demo ones left out), with their real type, category and checkpoint count.
 - **Synced in full:** the checkpoints and access of 3 checklists: NCR-ST, the Lightning Arrester T&C form and SAFETY AUDIT.
 - **What came from FTQ360:** the projects each checklist is open to. For responsible parties and inspectors, only the counts were taken, because their names are people's names.

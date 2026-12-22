@@ -53,7 +53,7 @@ export default function Inspections() {
                   <td><WfPill w={i.wf} /></td>
                   <td className="m" style={{ maxWidth: 240 }}>
                     {CHECKLISTS[i.cl].name}
-                    <div className="sub">{CHECKLISTS[i.cl].code} · {CHECKLISTS[i.cl].ver}</div>
+                    <div className="sub">{CHECKLISTS[i.cl].code}</div>
                   </td>
                   <td>{PARTIES[i.rp].n}</td>
                   <td className="m">{proj(i.proj).name}</td>
