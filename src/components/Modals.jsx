@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from './Select.jsx'
 import {
   AllProj, CATS, CHECKLISTS, CORRS, ME, PARTIES, PEOPLE, PERIODS, PROJECTS, REASONS, dOff,
 } from '../data.js'
@@ -82,7 +83,7 @@ export default function Modals() {
       <div className="note">{I('alert', 'sm')}<div><b>This records that the normal QC process was not completed.</b> The inspection status becomes “Aborted QC” and never shows as Pass. A reason and evidence are required.</div></div>
       <FSel label="Nonconformity type *" opts={['Major nonconformity', 'Stop-work condition']} />
       <div className="f"><label>Reason / remarks <i>*</i></label><textarea className="in" placeholder="Describe the issue and who decided to continue the activity" /></div>
-      <div className="f"><label>Decision by <i>*</i></label><select className="in"><option>Lorna Garcia — Construction Manager</option></select></div>
+      <div className="f"><label>Decision by <i>*</i></label><Select className="in"><option>Lorna Garcia — Construction Manager</option></Select></div>
       <div className="f"><label>Supporting evidence <i>*</i></label>
         <div style={{ border: '1px dashed var(--g300)', borderRadius: 8, padding: 18, textAlign: 'center', color: 'var(--g500)', fontSize: 13 }}>
           {I('up2')}<br />Drop photos or files · up to 10 files, 50 MB each

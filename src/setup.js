@@ -36,17 +36,19 @@ export const inspTypeFor = code => ({
    gets the ones its sample data doesn't already have, after its own (so inspection phase numbers stay put). */
 export const STANDARD_PHASES = ['Testing & Commissioning CAS', 'Structural QC Inspection', 'Architectural QC Inspection',
   'MEPFS Inspection', 'Testing & Commissioning MEPFS', 'Safety Inspection Checklists']
-const EXTRA_PHASES = { SGR: ['Best Managed Project Audit'] }
+const EXTRA_PHASES = { 'B-SGR': ['Best Managed Project Audit'] }
+/** FTQ360 drops the area letter in phase and location codes: project C-ALD-A → phases ALD-A-1, ALD-A-2 … */
+export const shortCode = code => code.replace(/^[A-Z]-/, '')
 export const phasesOf = p => [...p.phases,
   ...(p.phases.includes('Structural QC Inspection') || p.phases.includes('Architectural QC Inspection') ? STANDARD_PHASES.filter(n => !p.phases.includes(n)) : []),
   ...(EXTRA_PHASES[p.code] || [])].map((name, i) => ({
-  seq: i + 1, name, code: `${p.code}-${i + 1}`, plan: planFor(name), active: true,
+  seq: i + 1, name, code: `${shortCode(p.code)}-${i + 1}`, plan: planFor(name), active: true,
 }))
 
 /* ---------- locations (per project, all phases) ---------- */
 export const LEVELS = ['Foundation', 'Basement', 'GF', ...Array.from({ length: 14 }, (_, i) => `${i + 2}F`), 'Roof Deck']
 export const locsOf = p => (LOCS[p.code] || []).flatMap(b => LEVELS.map(lv => ({ name: `${b} · ${lv}`, building: b, level: lv })))
-  .map((l, i) => ({ ...l, seq: i + 1, code: `${p.code}-${i + 1}`, phase: null, active: true }))
+  .map((l, i) => ({ ...l, seq: i + 1, code: `${shortCode(p.code)}-${i + 1}`, phase: null, active: true }))
 
 /* ---------- equipment (per phase; only the T&C phase has any in the sample) ---------- */
 export const equipOf = (p, ph) => {
@@ -121,7 +123,7 @@ export function checklistAccess(c) {
 export function projectAccess(p) {
   return {
     checklists: CHECKLISTS.filter(c => c.active).map(c => c.code),
-    parties: PARTIES.filter(r => !/^(SGR|ALD)-/.test(r.c) || r.c.startsWith(p.code + '-')).map(r => r.c),
+    parties: PARTIES.filter(r => !/^(SGR|ALD)-/.test(r.c) || r.c.startsWith((p.site || p.code) + '-')).map(r => r.c),
     users: ALL_PEOPLE.filter((_, i) => (i + p.code.length) % 3 !== 0).map(x => x[0]),
   }
 }

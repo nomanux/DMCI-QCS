@@ -433,3 +433,17 @@ a.bell{display:flex}
 @media (max-width:1280px){.tmb{padding:0 7px;font-size:13px}.brand{margin-right:8px}.top-layout .net{display:none}}
 @media (max-width:1100px){.tnav{display:none}.ham.mh{display:flex}}
 @media (max-width:760px){.top-layout .top{padding:0 12px}.brand small{display:none}.top-layout .bell:not(button){display:none}}
+
+/* ---------- Dropdown (components/Select.jsx), styled like the DMCI Homes Sales app ---------- */
+.sel-btn{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;font:inherit;font-size:14px;color:var(--g900);min-width:0}
+.sel-btn:disabled{cursor:not-allowed;opacity:.6}
+.sel-btn .sel-val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel-btn .sel-chev{flex-shrink:0;color:var(--g500);transition:transform .15s}
+.sel-btn.open{border-color:var(--p500);box-shadow:0 0 0 3px var(--p25)}
+.sel-btn.open .sel-chev{transform:rotate(180deg)}
+.sel-list{position:fixed;z-index:1000;background:#fff;border:1px solid var(--g200);border-radius:8px;box-shadow:0 12px 28px rgba(16,24,40,.12);padding:4px;overflow:auto}
+.sel-opt{padding:8px 12px;border-radius:6px;font-size:14px;color:var(--g700);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel-opt.hi{background:var(--g100)}
+.sel-opt.on{color:var(--g900);font-weight:500}
+.sel-opt.dis{color:var(--g300);cursor:not-allowed}
+.hgrid .sel-btn{color:#fff}

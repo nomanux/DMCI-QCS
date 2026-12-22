@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from '../components/Select.jsx'
 import { CATS, DEFS, PARTIES } from '../data.js'
 import { go, useStore } from '../store.jsx'
 import { PageHead } from '../components/ui.jsx'
@@ -19,9 +20,9 @@ export default function Parties() {
           <div className="ch">
             <div style={{ display: 'flex', gap: 8, flex: 1, flexWrap: 'wrap' }}>
               <input className="in" style={{ maxWidth: 260 }} placeholder="Search responsible parties…" />
-              <select className="in" style={{ width: 200 }}>
+              <Select className="in" style={{ width: 200 }}>
                 <option>All org. types</option><option>Subcontractor</option><option>Company Department</option>
-              </select>
+              </Select>
             </div>
             <span className="sub">Show: Active</span>
           </div>
@@ -53,15 +54,15 @@ export default function Parties() {
               <div className="f"><label>Code</label><input className="in" defaultValue={p.c} /></div>
               <div className="f">
                 <label>Org. Type</label>
-                <select className="in">
+                <Select className="in">
                   <option>{p.org}</option>
                   <option>{p.org === 'Subcontractor' ? 'Company Department' : 'Subcontractor'}</option>
-                </select>
+                </Select>
               </div>
             </div>
             <div className="f">
               <label>Category</label>
-              <select className="in"><option>{p.cat}</option>{CATS.map(c => <option key={c[1]}>{c[0]}</option>)}</select>
+              <Select className="in"><option>{p.cat}</option>{CATS.map(c => <option key={c[1]}>{c[0]}</option>)}</Select>
             </div>
             <div className="f"><label>Email (comma-separated)</label><input className="in" defaultValue={p.em} /></div>
             <div className="f"><label>Responsible Party Notes</label><input className="in" placeholder="Notes" /></div>

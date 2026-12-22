@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from '../components/Select.jsx'
 import { CHECKLISTS, INS, IST, PARTIES, dOff, proj } from '../data.js'
 import { useStore } from '../store.jsx'
 import { IsPill, Seg, WfPill } from '../components/ui.jsx'
@@ -111,12 +112,12 @@ function CpCard({ c }) {
               <label className="r4r"><input type="checkbox" defaultChecked={!!c.r4r} /> Ready for review</label>
               <div className="mini">
                 <label>Responsible Party</label>
-                <select className="in">
+                <Select className="in">
                   <option>{c.rp || 'AquaSeal Waterproofing'}</option>
                   {PARTIES.map(p => <option key={p.c}>{p.n}</option>)}
-                </select>
+                </Select>
               </div>
-              <div className="mini"><label>Location</label><select className="in"><option>Tower 1 · 4F</option></select></div>
+              <div className="mini"><label>Location</label><Select className="in"><option>Tower 1 · 4F</option></Select></div>
               <div className="mini"><label>Due Date</label><input className="in" defaultValue={c.due || dOff(-2)} /></div>
               <div className="mini"><label>Risk Factor</label><input className="in" defaultValue={c.risk || 1} /></div>
             </div>
@@ -174,15 +175,15 @@ export default function Inspection({ id }) {
               <div className="hgrid" onClick={e => e.stopPropagation()}>
                 <span>Project</span><b>{proj(ins.proj).name} ({ins.proj})</b>
                 <span>Phase</span><b>{ins.ph}</b>
-                <span>ITP</span><select className="in"><option>[P-3-1] Architectural – Pre-waterproofing (Non-Unit Areas)</option></select>
+                <span>ITP</span><Select className="in"><option>[P-3-1] Architectural – Pre-waterproofing (Non-Unit Areas)</option></Select>
                 <span>Responsible Party</span><b>AquaSeal Waterproofing (AQS-WP)</b>
-                <span>Location</span><select className="in"><option>{ins.loc}</option></select>
+                <span>Location</span><Select className="in"><option>{ins.loc}</option></Select>
                 <span>Location/Ref#</span><input className="in" defaultValue={ins.ref} />
                 <span>Status</span>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <select className="in" disabled={!S.ovr} value={status} onChange={e => set({ ovrVal: e.target.value })}>
+                  <Select className="in" disabled={!S.ovr} value={status} onChange={e => set({ ovrVal: e.target.value })}>
                     {IST.map(s => <option key={s}>{s}</option>)}
-                  </select>
+                  </Select>
                   <label className="chk" style={{ whiteSpace: 'nowrap' }}>
                     <input type="checkbox" checked={S.ovr} onChange={e => set({ ovr: e.target.checked, ovrVal: '' })} /> Override
                   </label>

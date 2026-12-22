@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from '../components/Select.jsx'
 import { useStore } from '../store.jsx'
 import { PageHead } from '../components/ui.jsx'
 
@@ -52,7 +53,7 @@ export default function Users() {
           <div className="ch">
             <div style={{ display: 'flex', gap: 8, flex: 1, flexWrap: 'wrap' }}>
               <input className="in" style={{ maxWidth: 240 }} placeholder="Search users…" />
-              <select className="in" style={{ width: 180 }}><option>All Roles</option></select>
+              <Select className="in" style={{ width: 180 }}><option>All Roles</option></Select>
             </div>
             <span className="sub">Show: Active</span>
           </div>
@@ -88,11 +89,11 @@ export default function Users() {
             )}
             <div className="g2e">
               <div className="f"><label>Username</label><input className="in" defaultValue={u[0]} /></div>
-              <div className="f"><label>Role</label><select className="in"><option>{u[5]}</option></select></div>
+              <div className="f"><label>Role</label><Select className="in"><option>{u[5]}</option></Select></div>
             </div>
             <div className="g2e">
               <div className="f"><label>Position</label><input className="in" defaultValue={u[6]} /></div>
-              <div className="f"><label>Responsible party</label><select className="in"><option>QMD – Area QC</option></select></div>
+              <div className="f"><label>Responsible party</label><Select className="in"><option>QMD – Area QC</option></Select></div>
             </div>
             <div className="f"><label>Project / phase access</label><input className="in" defaultValue={u[3]} /></div>
             <label className="chk"><input type="checkbox" defaultChecked={!!u[4]} /> Inspector (can be assigned inspections)</label>

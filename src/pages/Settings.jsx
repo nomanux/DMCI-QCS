@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from '../components/Select.jsx'
 import { CATS, CORRS, IST, REASONS } from '../data.js'
 import { useStore } from '../store.jsx'
 import { IsPill, PageHead, Seg, StPill } from '../components/ui.jsx'
@@ -82,8 +83,8 @@ const Statuses = () => (
 const Notifications = () => (
   <div className="cb" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 640 }}>
     <div className="g2e">
-      <div className="f"><label>Inspection must start within</label><select className="in"><option>24 hours</option></select></div>
-      <div className="f"><label>Escalate after</label><select className="in"><option>2 business days</option></select></div>
+      <div className="f"><label>Inspection must start within</label><Select className="in"><option>24 hours</option></Select></div>
+      <div className="f"><label>Escalate after</label><Select className="in"><option>2 business days</option></Select></div>
     </div>
     <div className="f">
       <label>Channels</label>
@@ -93,7 +94,7 @@ const Notifications = () => (
         <label className="chk"><input type="checkbox" defaultChecked /> SMS</label>
       </div>
     </div>
-    <div className="f"><label>Escalate to</label><select className="in"><option>Inspector Supervisor → Construction Manager</option></select></div>
+    <div className="f"><label>Escalate to</label><Select className="in"><option>Inspector Supervisor → Construction Manager</option></Select></div>
     <div className="f">
       <label>Email preview</label>
       <div className="mailp">

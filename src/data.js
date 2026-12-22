@@ -12,7 +12,8 @@ export const dOff=n=>{const d=new Date(2026,11,21-n);return `${MON[d.getMonth()]
 
 /* ---------- reference data ---------- */
 export const ME={name:'Carla Mendoza',ini:'CM',role:'Quality Inspector',dept:'QMD',user:'cmendoza'};
-export const PROJECTS=[
+/* Sites as the sample data was generated; FTQ360 splits some into one project per tower (PROJECTS below). */
+const SITES=[
  {code:'SGR',name:'Sage Residences',div:'Construction',loc:'Mandaluyong',active:true,ins:2140,phases:['Structural QC Inspection','Architectural QC Inspection','MEPFS Inspection','Testing & Commissioning MEPFS']},
  {code:'ALD',name:'Alder Residences',div:'Construction',loc:'Taguig',active:true,ins:1822,phases:['Structural QC Inspection','Architectural QC Inspection','Testing & Commissioning MEPFS']},
  {code:'MPP2',name:'Mulberry Place Phase 2',div:'Construction',loc:'Taguig',active:true,ins:1510,phases:['Architectural QC Inspection','MEPFS Inspection']},
@@ -69,13 +70,13 @@ export const ISTC={'Draft':'','Incomplete':'blue','Incomplete (w/Open)':'amber',
 export const wfToSt={Draft:'Draft',ForQC:'Incomplete',Returned:'Incomplete (w/Open)',ForReview:'Complete (w/Open)',ForApproval:'Pass',Approved:'Pass',Partial:'Partially Completed',Aborted:'Aborted QC'};
 
 /* ---------- generated transactional data ---------- */
-export const LOCS={SGR:['Tower 1','Tower 2'],ALD:['Bldg A','Bldg B','Bldg C'],MPP2:['Paisley Bldg','Shantung Bldg'],SLC:['Clubhouse','Villa Cluster C','Villa Cluster D'],KLH:['Tower A','Tower B'],FAR:['Tower 3']};
+const SITE_LOCS={SGR:['Tower 1','Tower 2'],ALD:['Bldg A','Bldg B','Bldg C'],MPP2:['Paisley Bldg','Shantung Bldg'],SLC:['Clubhouse','Villa Cluster C','Villa Cluster D'],KLH:['Tower A','Tower B'],FAR:['Tower 3']};
 export const INS=[{id:'QMD-3111220',irf:'IRF-SGR-0412',cl:0,proj:'SGR',ph:'Architectural QC Inspection',loc:'Tower 1 · 4F',ref:'Units 411, 421, 427',rp:0,eng:0,qc:0,wf:'ForQC',st:'Incomplete (w/Open)',pct:70,def:1,d:0,age:'5h'}];
 {const WFS=['ForQC','Returned','ForReview','ForApproval','Approved','Approved','Approved','Approved','Partial','Draft','Aborted','Approved'];
  const clFor={'Structural QC Inspection':[3,8,9],'Architectural QC Inspection':[0,1,2,4],'MEPFS Inspection':[4,5],'Testing & Commissioning MEPFS':[6,7],'Post-Construction':[11]};
- for(let i=1;i<36;i++){const p=pick(PROJECTS.slice(0,5));const ph=pick(p.phases);const cl=pick(clFor[ph]||[0]);const wf=WFS[i%WFS.length];
+ for(let i=1;i<36;i++){const p=pick(SITES.slice(0,5));const ph=pick(p.phases);const cl=pick(clFor[ph]||[0]);const wf=WFS[i%WFS.length];
   const fl=2+Math.floor(rnd()*14);const pre=CHECKLISTS[cl].code.slice(0,3);const st=wfToSt[wf];
-  INS.push({id:`${pre==='TNC'||pre==='CQC'||pre==='NCR'?'CQC':'QMD'}-${3111220-i*3}`,irf:`IRF-${p.code}-0${400-i*2}`,cl,proj:p.code,ph,loc:`${pick(LOCS[p.code])} · ${fl}F`,ref:`Units ${fl}0${1+Math.floor(rnd()*4)}–${fl}${10+Math.floor(rnd()*5)}`,rp:Math.floor(rnd()*11),eng:Math.floor(rnd()*4),qc:Math.floor(rnd()*5),wf,st,
+  INS.push({id:`${pre==='TNC'||pre==='CQC'||pre==='NCR'?'CQC':'QMD'}-${3111220-i*3}`,irf:`IRF-${p.code}-0${400-i*2}`,cl,proj:p.code,ph,loc:`${pick(SITE_LOCS[p.code])} · ${fl}F`,ref:`Units ${fl}0${1+Math.floor(rnd()*4)}–${fl}${10+Math.floor(rnd()*5)}`,rp:Math.floor(rnd()*11),eng:Math.floor(rnd()*4),qc:Math.floor(rnd()*5),wf,st,
    pct:wf==='Draft'?10:wf==='ForQC'?Math.floor(30+rnd()*50):wf==='Returned'?80:wf==='Partial'?55:wf==='Aborted'?40:100,def:wf==='Returned'?1+Math.floor(rnd()*4):wf==='Aborted'?3:wf==='Partial'?2:Math.floor(rnd()*2),d:Math.floor(i*1.6),age:['ForQC','Returned','ForReview','ForApproval','Partial'].includes(wf)?`${1+Math.floor(rnd()*5)}d`:'—'});}
 }
 export const CPPOOL={Waterproofing:['Membrane lapping at drains ≥ 100 mm','Primer coverage uniform, no missed areas','Upturn at walls ≥ 150 mm'],Architectural:['Cabinet carcass level within ±2 mm','Door hinges aligned, doors close flush','Paint finish free from runs / sags','Sealant at window perimeter continuous'],'Drywall Ceiling Works':['Hanger rod spacing ≤ 1.2 m','Board joints taped and filled','Access panel provided at valves'],Concrete:['Rebar spacing per approved drawing','Concrete cover / spacers in place','Surface free from honeycomb after stripping'],Electrical:['Grounding resistance ≤ 5 Ω','Down conductor clamps every 1.5 m'],'Plumbing / Sanitary':['Pressure held 2 h without drop','Pipe supports at required spacing'],'Testing & Commissioning':['Exhaust pipe insulation complete','Load bank test at 100% for 1 h'],Elevator:['Per floor leveling test','LOP and COP display functional','Fire alarm interfacing'],'Bored Pile':['Casing verticality within 1:100','Bore depth per design'],'Nonconformance (NCR)':['Corrective action implemented','Root cause identified'],'Post-Construction':['Tile hollow sound – none','Grout lines uniform','Outlet cover plates installed']};
@@ -101,6 +102,27 @@ INS.filter(x=>['ForReview','ForApproval','Approved'].includes(x.wf)).slice(0,9).
  if(CHECKLISTS[x.cl].cat==='Nonconformance (NCR)'||k%3===0) SIGS.push({ins:x.id,cpid:164456408-k*4,appr:PARTIES[x.rp].n,sig:'Received by: (Subcontractor)',proj:x.proj,ph:x.ph,loc:x.loc,cl:x.cl,created:dOff(x.d),done:x.wf==='Approved'});
 });
 SIGS.unshift({ins:'QMD-3111220',cpid:102233581,appr:'Carla Mendoza',sig:'Issued by: (QMD QC Inspector)',proj:'SGR',ph:'Architectural QC Inspection',loc:'Tower 1 · 4F',cl:0,created:dOff(0),done:false});
+
+/* ---------- projects as FTQ360 has them: one project per tower ----------
+ * Codes and names follow DMCI's FTQ360 setup (e.g. "Alder Residences - Andea (C-ALD-A)").
+ * Every inspection, deficiency, sign-off and IRF is moved to the project of its building. */
+const TOWERS=[
+ ['SGR','B-SGR','Sage Residences',['Tower 1','Tower 2']],
+ ['ALD','C-ALD-A','Alder Residences - Andea',['Bldg A']],
+ ['ALD','C-ALD-B','Alder Residences - Manzuria',['Bldg B']],
+ ['ALD','C-ALD-C','Alder Residences - Oregon',['Bldg C']],
+ ['MPP2','B-MLP2-A.1','Mulberry Place Phase 2 - Paisley Building 1',['Paisley Bldg']],
+ ['MPP2','B-MLP2-B','Mulberry Place Phase 2 - Shantung Building 2',['Shantung Bldg']],
+ ['SLC','B-SLC-A','Solmera Coast',['Clubhouse','Villa Cluster C','Villa Cluster D']],
+ ['KLH','A-KLH','Kalea Heights',['Tower A','Tower B']],
+ ['FAR','C-FLN','Fairlane Residences',['Tower 3']],
+];
+export const PROJECTS=TOWERS.map(([site,code,name,bldgs])=>{const s=SITES.find(x=>x.code===site);const n=TOWERS.filter(t=>t[0]===site).length;
+ return {...s,code,name,site,ins:Math.round(s.ins/n)}});
+export const LOCS=Object.fromEntries(TOWERS.map(t=>[t[1],t[3]]));
+/** FTQ360 project code for a site + location ("Bldg B · 4F" on site ALD → C-ALD-B). */
+const towerOf=(site,loc)=>{const t=TOWERS.find(t=>t[0]===site&&t[3].some(b=>(loc||'').startsWith(b)));return t?t[1]:TOWERS.find(t=>t[0]===site)[1]};
+[...INS,...DEFS,...SIGS,...IRFS].forEach(x=>{x.proj=towerOf(x.proj,x.loc)});
 
 /* ---------- state & router ---------- */
 

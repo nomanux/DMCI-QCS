@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from '../components/Select.jsx'
 import { LOCS, PROJECTS, proj } from '../data.js'
 import { go, useStore } from '../store.jsx'
 import { PageHead, Seg } from '../components/ui.jsx'
@@ -145,9 +146,9 @@ export default function Progress() {
   return (
     <>
       <PageHead title="Project & ITP Progress" sub="How far each project is through its planned inspections.">
-        <select className="in" style={{ width: 240 }} value={S.prProj} onChange={e => set({ prProj: e.target.value })}>
+        <Select className="in" style={{ width: 240 }} value={S.prProj} onChange={e => set({ prProj: e.target.value })}>
           {PROJECTS.map(x => <option value={x.code} key={x.code}>{x.name} ({x.code})</option>)}
-        </select>
+        </Select>
       </PageHead>
       <div style={{ marginBottom: 14 }}>
         <Seg k="prTab" opts={[['prog', 'Project Inspection Progress'], ['itp', 'Project ITP Progress'], ['time', 'ITP Timeline']]} />

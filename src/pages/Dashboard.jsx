@@ -1,4 +1,5 @@
 import { I } from '../icons.jsx'
+import Select from '../components/Select.jsx'
 import {
   AllProj, CHECKLISTS, DEFS, INS, MON, PARTIES, PERIODS, PROJECTS, SIGS, countBy, proj, sc,
 } from '../data.js'
@@ -22,9 +23,9 @@ function DashFilters() {
   const { toast } = useStore()
   return (
     <div className="card cb" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', padding: '12px 16px' }}>
-      <select className="in" style={{ width: 170 }}><option>All Category Types</option><option>Quality</option><option>Safety</option></select>
-      <select className="in" style={{ width: 210 }}>{AllProj.map(o => <option key={o}>{o}</option>)}</select>
-      <select className="in" style={{ width: 220 }}>{PERIODS.map(o => <option key={o}>{o}</option>)}</select>
+      <Select className="in" style={{ width: 170 }}><option>All Category Types</option><option>Quality</option><option>Safety</option></Select>
+      <Select className="in" style={{ width: 210 }}>{AllProj.map(o => <option key={o}>{o}</option>)}</Select>
+      <Select className="in" style={{ width: 220 }}>{PERIODS.map(o => <option key={o}>{o}</option>)}</Select>
       <span className="sp" style={{ flex: 1 }} />
       <button className="btn sec" onClick={() => go('deficiencies')}>{I('list', 'sm')} Show list</button>
       <button className="btn sec" style={{ width: 32, padding: 0 }} onClick={() => toast('Dashboard refreshed')}>{I('reset', 'sm')}</button>

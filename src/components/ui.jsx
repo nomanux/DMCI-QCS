@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import Select from './Select.jsx'
 import { I } from '../icons.jsx'
 import { ISTC, WF, WFL } from '../data.js'
 import { useStore } from '../store.jsx'
@@ -51,7 +52,7 @@ export const FIn = ({ label, ph, v = '' }) => (
 export const FSel = ({ label, opts }) => (
   <div className="f">
     <Label text={label} />
-    <select className="in">{opts.map((o, i) => <option key={i}>{o}</option>)}</select>
+    <Select className="in">{opts.map((o, i) => <option key={i}>{o}</option>)}</Select>
   </div>
 )
 

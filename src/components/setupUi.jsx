@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Select from './Select.jsx'
 import { I } from '../icons.jsx'
 import { useStore } from '../store.jsx'
 
@@ -15,7 +16,7 @@ export const Field = ({ label, v, ph, area }) => (
 export const Pick = ({ label, v, opts }) => (
   <div className="f">
     <label>{label}</label>
-    <select className="in" defaultValue={v}>{opts.map(o => <option key={o}>{o}</option>)}</select>
+    <Select className="in" defaultValue={v}>{opts.map(o => <option key={o}>{o}</option>)}</Select>
   </div>
 )
 export const ActiveSwitch = ({ on, onToggle, note }) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Select from '../components/Select.jsx'
 import { I } from '../icons.jsx'
 import { CHECKLISTS, PARTIES, PEOPLE, PROJECTS } from '../data.js'
 import { go, useStore } from '../store.jsx'
@@ -58,10 +59,10 @@ function AddModal({ lvl, nextCode, phases, plan, onClose, onCreate }) {
               <div className="f"><label>Code</label><input className="in" defaultValue={nextCode} /></div>
               <div className="f">
                 <label>Checklist</label>
-                <select className="in" value={checklist} onChange={e => setChecklist(e.target.value)}>
+                <Select className="in" value={checklist} onChange={e => setChecklist(e.target.value)}>
                   <option>(All)</option>
                   {CHECKLISTS.map(c => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
-                </select>
+                </Select>
               </div>
             </>
           ) : (
@@ -212,9 +213,9 @@ export default function Projects() {
             <span style={{ flex: 1 }} />
             {lvl === 'projects' && <span className="sub" style={{ textAlign: 'center', lineHeight: 1.2 }}>Grouping:<br /><b style={{ color: 'var(--g700)', fontWeight: 500 }}>By Sequence</b></span>}
             <label className="sub" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Show:
-              <select className="in" style={{ width: 100, height: 32 }} value={show} onChange={e => { setShow(e.target.value); setSel(-1) }}>
+              <Select className="in" style={{ width: 100, height: 32 }} value={show} onChange={e => { setShow(e.target.value); setSel(-1) }}>
                 <option>Active</option><option>Inactive</option><option>All</option>
-              </select>
+              </Select>
             </label>
             <input className="in" style={{ width: 220 }} placeholder={`Search ${L.many}...`} value={q} onChange={e => { setQ(e.target.value); setSel(-1) }} />
           </div>
@@ -317,9 +318,9 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, lastGo, set, toast
           {['Project Manager', 'Superintendent', 'Quality Manager'].map(k => (
             <div className="f" key={k}>
               <label>{k}</label>
-              <select className="in" defaultValue={k === 'Quality Manager' ? 'Lorna Garcia' : '(Unspecified/Manual)'}>
+              <Select className="in" defaultValue={k === 'Quality Manager' ? 'Lorna Garcia' : '(Unspecified/Manual)'}>
                 {['(Unspecified/Manual)', ...users].map(u => <option key={u}>{u}</option>)}
-              </select>
+              </Select>
               <input className="in" style={{ marginTop: 6 }} placeholder={`${k} (if not a user)`} />
             </div>
           ))}
@@ -341,10 +342,9 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, lastGo, set, toast
           <Field label="Code" v={r.code} />
           <div className="f">
             <label>Plan</label>
-            <select className="in" defaultValue={r.plan ? planLabel(r.plan) : '(None)'}
-              onChange={e => toast(e.target.value === '(None)' ? 'Plan removed — existing ITPs are kept' : `Plan set — ITPs for its checklists will be added to ${r.code}`)}>
+            <Select className="in" defaultValue={r.plan ? planLabel(r.plan) : '(None)'}>
               {['(None)', ...PLAN_DEF.map(p => `${p[1]} (${p[0]})`)].map(o => <option key={o}>{o}</option>)}
-            </select>
+            </Select>
           </div>
           <div className="f">
             <label>Phases Access</label>

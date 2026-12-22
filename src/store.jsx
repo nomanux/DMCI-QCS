@@ -5,7 +5,7 @@ const INITIAL = {
   side: false, mopen: false, online: true, notif: false, filters: true, dashTab: 'ins',
   adminSel: 3, clTab: 'cp', modal: null, toast: null, cps: {}, userSel: 1,
   partySel: 0, hdr: false, ovr: false, ovrVal: '', menu: null, fst: 'All',
-  q: '', prTab: 'prog', prProj: 'SGR', sysTab: 'cat', appTab: 'pending',
+  q: '', prTab: 'prog', prProj: 'B-SGR', sysTab: 'cat', appTab: 'pending',
   defTab: 'recent', insTab: 'recent', open: {},
 }
 
