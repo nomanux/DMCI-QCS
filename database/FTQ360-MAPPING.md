@@ -131,7 +131,7 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 |---|---|
 | Name, Code | `checklists.name`, `.code` |
 | Checkpoints (count) | `checklists.checkpoint_count` (or count of `checkpoint_templates`) |
-| Type (Standard Checklist, Construction Task, Buyer/Owner …) | `checklists.checklist_type` |
+| Type (Standard Checklist, Building Block, Corrective Action, Equipment Checklist) | `checklists.checklist_type` |
 | Category | `checklists.category_code` → `categories` |
 | Active | `checklists.active` |
 | Access to Projects / Resp. Parties / Inspectors | `project_checklists`, `checklist_parties`, `checklist_users` |
@@ -385,7 +385,7 @@ erDiagram
 | 11 | Sync timestamps | Implicit | Offline-first | Add `updated_at` / `synced_at` to transactional tables. |
 | 12 | Storage (858 GB attachments) | S3-like | Not sized | Plan object storage and migration batches. |
 | 13 | How ITPs are used | Mostly an "allowed checklists per phase" list: all "(All)", Qty 1, no dates | Prototype shows a dated ITP schedule | Support both. Default new phases to "copy all plan checklists, Qty 1"; dates are optional. |
-| 14 | Phases | Discipline streams (Structural, Architectural, MEPFS, T&C CAS, T&C MEPFS, Safety, BMP Audit) | Prototype phases match the first four | Add Safety, T&C CAS / MEPFS and Best Managed Project Audit to the sample data. |
+| 14 | Phases | Discipline streams (Structural, Architectural, MEPFS, T&C CAS, T&C MEPFS, Safety, BMP Audit) | Prototype now also has Safety Inspection and Best Managed Project Audit | Add T&C CAS / MEPFS split if DMCI keeps it. |
 | 15 | Bulk create | One name per line (20 projects/phases, 100 equipment) | Single add | Keep bulk add in the QCS setup screens. |
 | 16 | Predecessor ITP | Optional dependency between ITPs | BRD "With prerequisites" checklists | Map to `predecessor_itp_code`; decide whether it blocks or only warns. |
 
