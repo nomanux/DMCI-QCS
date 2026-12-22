@@ -143,7 +143,15 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 **Checklist setup flow** (reviewed on DMCI's "Safety Audit (Jobsite Audit)", 102 checkpoints; forms opened and cancelled):
 - **Add New:** Title (one per line, **up to 100**), Code (auto, e.g. `CT255`), Type, Category. The ▾ menu has **Browse Library**, to start from an existing template.
 - **Types:** Standard Checklist, Building Block, Corrective Action, Equipment Checklist (`checklists.checklist_type`).
-- **List:** Checklist Name, Code, 👁 Checkpoints count (opens the checkpoint list), Type, Category. Grouping is by sequence.
+- **List:** Checklist Name, Code, Checkpoints, Type, Category. Grouping is by sequence.
+- **Checkpoints column:** the cell has two separate controls.
+  - **👁 eye icon:** opens a quick-preview popover beside the row. It doesn't change any data.
+  - **"N Checkpoints" link:** opens the checkpoint list (`#clid=<id>`).
+- **Preview popover:**
+  - It shows the checklist title and code, then the checkpoints in order. Headers are bold. Dynamic buttons are grey pills, with their child checkpoints greyed out underneath (the category is added to the end of each child's text). Answerable checkpoints show 4 small empty answer boxes and a camera icon; data checkpoints show only the camera.
+  - It lists the first 20 checkpoints ("First 20 of N checkpoints shown. Show all.."). **Show all..** expands the list with a scroll bar, **Show less..** collapses it, and the choice is remembered for the next preview.
+  - Clicking elsewhere closes it.
+  - The same eye appears next to the title on the checkpoint list.
 - **Panel:** Go to Checkpoints, row menu, Active, Title, Code, Type, Category, Checklists Access (Projects / Resp. Parties / Inspectors), References, Additional Details.
 
 **In the QCS app:** System Admin → Checklist Setup follows this flow (Checklists → Checkpoints).

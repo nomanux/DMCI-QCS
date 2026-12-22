@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { I } from '../icons.jsx'
 import { CATS, CHECKLISTS, PARTIES, PEOPLE, PROJECTS } from '../data.js'
 import { useStore } from '../store.jsx'
@@ -173,6 +173,69 @@ function Preview({ c, rows, onClose }) {
   )
 }
 
+/**
+ * FTQ360's eye-icon quick preview: a popover listing the checklist's checkpoints in order.
+ * Headers are bold, dynamic buttons are grey pills with their (not yet added) children greyed
+ * underneath, status checkpoints show four empty answer boxes, and every answerable row shows
+ * a camera. It lists the first 20; "Show all.." expands (and is remembered), "Show less.." collapses.
+ * Clicking outside or pressing Escape closes it.
+ */
+function QuickPreview({ c, rows, at, all, setAll, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    // Eye buttons (data-peek) toggle the popover themselves, so ignore them here.
+    const down = e => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest('[data-peek]')) onClose() }
+    const key = e => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', down)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [onClose])
+  const list = []
+  rows.filter(r => !r.parent && r.active).forEach(r => {
+    list.push(r)
+    if (kindOf(r.type) === 'dynamic') rows.filter(k => k.parent === r.id && k.active).forEach(k => list.push(k))
+  })
+  const shown = all ? list : list.slice(0, 20)
+  const W = 560
+  const left = Math.max(12, Math.min(at.x, window.innerWidth - W - 12))
+  // Open below the eye when there's room, otherwise above it; never past the screen edge.
+  const below = window.innerHeight - at.bottom - 18
+  const above = at.top - 72
+  const down = below >= 360 || below >= above
+  const place = down ? { top: at.bottom + 6, maxHeight: Math.min(560, below) } : { bottom: window.innerHeight - at.top + 6, maxHeight: Math.min(560, above) }
+  const box = { width: 12, height: 12, border: '1px solid var(--g300)', borderRadius: 2, display: 'inline-block' }
+  return (
+    <div ref={ref} role="dialog" aria-label={`Preview of ${c.name}`}
+      style={{ position: 'fixed', left, ...place, width: W, maxWidth: 'calc(100vw - 24px)', zIndex: 60, background: '#fff', border: '1px solid var(--g200)',
+        borderRadius: 10, boxShadow: '0 16px 40px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '12px 16px 8px', fontWeight: 600, fontSize: 14 }}>{c.name} ({c.code})</div>
+      <div style={{ overflow: 'auto', padding: '0 16px', fontSize: 12 }}>
+        {shown.map(r => {
+          const k = kindOf(r.type)
+          const child = !!r.parent
+          const muted = child ? { color: 'var(--g400)' } : null
+          if (k === 'layout') return <div key={r.id} style={{ fontWeight: 600, padding: '6px 0 3px', paddingLeft: child ? 12 : 0, ...muted }}>{r.text}</div>
+          if (k === 'dynamic') return <div key={r.id} style={{ padding: '4px 0' }}><span style={{ background: 'var(--g500)', color: '#fff', borderRadius: 4, padding: '2px 8px', fontSize: 12 }}>{r.text}</span></div>
+          const answers = k === 'status' || k === 'approval'
+          return (
+            <div key={r.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '4px 0', paddingLeft: child ? 12 : 0, ...muted }}>
+              <span style={{ flex: 1 }}>{r.text}{child && r.cat ? `: (${catLabel(r.cat).replace(/ \(.*\)$/, '')})` : ''}</span>
+              {answers && <span style={{ display: 'inline-flex', gap: 2, opacity: child ? .5 : 1 }}>{[0, 1, 2, 3].map(i => <i key={i} style={box} />)}</span>}
+              {k !== 'score' && <span style={{ color: 'var(--p400, #3b82f6)', opacity: child ? .5 : 1, display: 'inline-flex' }}>{I('cam', 'sm')}</span>}
+              {k === 'score' && <span style={{ color: 'var(--g400)', letterSpacing: 1 }}>☆☆☆☆☆</span>}
+            </div>
+          )
+        })}
+      </div>
+      <div style={{ padding: '8px 16px 12px', textAlign: 'right', fontSize: 12, color: 'var(--g600)', borderTop: '1px solid var(--g100)', marginTop: 6 }}>
+        {list.length <= 20 ? `All ${list.length} checkpoints shown.`
+          : all ? <>All {list.length} checkpoints shown. <button className="id" style={{ fontSize: 12 }} onClick={() => setAll(false)}>Show less..</button></>
+          : <>First 20 of {list.length} checkpoints shown. <button className="id" style={{ fontSize: 12 }} onClick={() => setAll(true)}>Show all..</button></>}
+      </div>
+    </div>
+  )
+}
+
 /* ---------- page ---------- */
 
 export default function Checklists() {
@@ -188,6 +251,13 @@ export default function Checklists() {
   const [added, setAdded] = useState({})
   const [inactive, setInactive] = useState({})
   const [expanded, setExpanded] = useState({})
+  const [peek, setPeek] = useState(null)       // { code, at:{x,y} } for the eye-icon preview
+  const [peekAll, setPeekAll] = useState(false) // "Show all.." is remembered, as in FTQ360
+  const openPeek = (code, e) => {
+    e.stopPropagation()
+    const r = e.currentTarget.getBoundingClientRect()
+    setPeek(p => (p && p.code === code ? null : { code, at: { x: r.left - 8, top: r.top, bottom: r.bottom } }))
+  }
 
   const allCl = [...CHECKLISTS, ...(added.checklists || [])]
   const cl = allCl.find(c => c.code === clCode)
@@ -264,11 +334,13 @@ export default function Checklists() {
 
   return (
     <>
-      <PageHead title={lvl === 'checklists' ? 'Checklist Setup' : `${cl.name} (${cl.code}) › Checkpoints`}
+      <PageHead title={lvl === 'checklists' ? 'Checklist Setup' : <>{cl.name} ({cl.code}) › Checkpoints{' '}
+        <button className="x" style={{ width: 26, height: 26, verticalAlign: 'middle', display: 'inline-flex' }} data-peek title="Preview checkpoints"
+          aria-label="Preview checkpoints" onClick={e => openPeek(cl.code, e)}>{I('eye', 'sm')}</button></>}
         sub={lvl === 'checklists'
           ? `310 checklists in FTQ360 (sample of ${CHECKLISTS.length}). A checklist is a template; each inspection copies it, so past inspections keep their version.`
           : 'Headers group checkpoints. Dynamic buttons add their child checkpoints on site, e.g. one finding per defect.'}>
-        {lvl === 'checkpoints' && <button className="btn sec" onClick={() => setModal('preview')}>{I('eye', 'sm')} Preview</button>}
+        {lvl === 'checkpoints' && <button className="btn sec" onClick={() => setModal('preview')}>{I('eye', 'sm')} Inspector view</button>}
         {lvl === 'checkpoints' && <button className="btn sec" onClick={backToLists}>{I('left', 'sm')} Back to Checklists</button>}
         <div style={{ position: 'relative', display: 'inline-flex' }}>
           <button className="btn pri" style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }} onClick={() => setModal('add')}>{I('plus', 'sm')} Add New</button>
@@ -314,7 +386,11 @@ export default function Checklists() {
                     <tr key={c.code} className={c === selCl ? 'sel' : ''} style={{ cursor: 'pointer' }} onClick={() => setSelKey(c.code)}>
                       <td className="m"><span className={`dotc ${c.active ? '' : 'off'}`} />{c.name}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{c.code}</td>
-                      <td><span className="id" onClick={e => { e.stopPropagation(); openCps(c.code) }}>{I('eye', 'sm')} {cpCount(c)} Checkpoints</span></td>
+                      <td><div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' }}>
+                        <button className="x" style={{ width: 24, height: 24, verticalAlign: 'middle', color: peek && peek.code === c.code ? 'var(--g900)' : 'var(--g400)' }}
+                          data-peek title="Preview checkpoints" aria-label={`Preview checkpoints of ${c.name}`} onClick={e => openPeek(c.code, e)}>{I('eye', 'sm')}</button>
+                        <span className="id" title="Open checkpoints" onClick={e => { e.stopPropagation(); openCps(c.code) }}>{cpCount(c)} Checkpoints</span>
+                      </div></td>
                       <td>{c.type || typeOfChecklist(c)}</td>
                       <td>{catLabel((CATS.find(x => x[0] === c.cat) || [])[1])}</td>
                       <td><span className={`pill ${c.flow === 'Sequential' ? '' : 'violet'}`}>{c.flow}</span></td>
@@ -387,6 +463,8 @@ export default function Checklists() {
         nextCode={lvl === 'checklists' ? nextCl : nextCp(modal.addTo ? cps.find(r => r.id === modal.addTo) : null)} />}
       {modal === 'copy' && <CopyModal lvl={lvl} current={cl && cl.code} onClose={() => setModal(null)} onCopy={copy} />}
       {modal === 'preview' && <Preview c={cl} rows={cps} onClose={() => setModal(null)} />}
+      {peek && <QuickPreview c={allCl.find(x => x.code === peek.code)} rows={cpsOf(peek.code)} at={peek.at}
+        all={peekAll} setAll={setPeekAll} onClose={() => setPeek(null)} />}
     </>
   )
 }
