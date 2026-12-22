@@ -167,7 +167,7 @@ PROJECTS.forEach(p => {
   if (tc < 0) return
   const b = (LOCS[p.code] || [])[0]
   ;[['GS-1', `Genset 1 (${b})`], ['ELV-1', `Elevator Car 1 (${b})`], ['ELV-2', `Elevator Car 2 (${b})`], ['FP-1', `Fire Pump 1 (${b})`]]
-    .forEach(([c, n]) => equipment.push([equipment.length + 1, p.code, tc + 1, c, n]))
+    .forEach(([c, n]) => equipment.push([equipment.length + 1, p.code, tc + 1, locId(p.code, `${b} · Roof Deck`), `${p.code}-${tc + 1}-${c}`, n]))
 })
 
 const addDays = (isoDate, n) => { const d = new Date(isoDate + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
@@ -321,11 +321,12 @@ const corrCat = { 0: 'fw', 1: 'cc', 2: 'wp', 3: 'cc', 4: 'wp', 5: 'ar' }
 sql += rows('status_ref', ['code', 'level', 'name', 'purpose'], statuses)
 sql += rows('divisions', ['name'], [...new Set(PROJECTS.map(p => p.div).concat('QMD'))].map(d => [d]))
 sql += rows('itp_plans', ['code', 'name', 'description'], plans)
-sql += rows('projects', ['code', 'name', 'division', 'location', 'active', 'ftq360_inspection_count', 'email', 'printouts_enabled', 'plan_code'],
-  PROJECTS.map(p => [p.code, p.name, p.div, p.loc, p.active ? 1 : 0, p.ins, `qc-${p.code.toLowerCase()}@example.com`, p.active ? 1 : 0, 'P-7']))
+sql += rows('projects', ['code', 'name', 'division', 'location', 'active', 'ftq360_inspection_count', 'email', 'printouts_enabled', 'plan_code', 'seq', 'project_type', 'project_number', 'quality_manager'],
+  PROJECTS.map((p, i) => [p.code, p.name, p.div, p.loc, p.active ? 1 : 0, p.ins, `qc-${p.code.toLowerCase()}@example.com`, p.active ? 1 : 0, 'P-7',
+    (i + 1) * 100, 'Residential condominium', `PRJ-2026-${String(i + 1).padStart(3, '0')}`, 'Lorna Garcia']))
 sql += rows('project_phases', ['project_code', 'seq', 'name', 'code', 'plan_code'], PROJECTS.flatMap(p => p.phases.map((ph, i) => [p.code, i + 1, ph, `${p.code}-${i + 1}`, planFor(ph)])))
 sql += rows('project_locations', ['id', 'project_code', 'phase_seq', 'code', 'name', 'building', 'level', 'seq'], locations)
-sql += rows('project_equipment', ['id', 'project_code', 'phase_seq', 'code', 'name'], equipment)
+sql += rows('project_equipment', ['id', 'project_code', 'phase_seq', 'location_id', 'code', 'name'], equipment)
 sql += rows('categories', ['code', 'name', 'type', 'notes'], [...CATS.map(c => [c[1], c[0], c[2], c[3] || null]), ...extraCats])
 sql += rows('checklists', ['code', 'name', 'category_code', 'workflow_type', 'version', 'checkpoint_count', 'active', 'checklist_type', 'author', 'effective_date', 'approved_by'],
   CHECKLISTS.map(c => [c.code, c.name, catCode(c.cat), c.flow, c.ver, c.cps, c.active ? 1 : 0, 'Standard Checklist', 'QMD Document Control', '2026-01-15', 'QMD Head']))

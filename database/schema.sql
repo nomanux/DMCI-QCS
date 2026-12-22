@@ -35,7 +35,30 @@ CREATE TABLE projects (
   ftq360_inspection_count  INTEGER,           -- history migrated from FTQ360
   email                    TEXT,              -- project mailbox; automated Print Outs go here
   printouts_enabled        INTEGER NOT NULL DEFAULT 0,
-  plan_code                TEXT REFERENCES itp_plans(code)
+  plan_code                TEXT REFERENCES itp_plans(code),
+  seq                      INTEGER,           -- FTQ360 Additional Details → Sequence
+  project_info             TEXT,
+  private_notes            TEXT,
+  address                  TEXT,
+  government_authority     TEXT,              -- permit block: authority, application, permit, file, plan no. + version
+  application_number       TEXT,
+  permit_number            TEXT,
+  file_number              TEXT,
+  plan_number              TEXT,
+  plan_version_number      TEXT,
+  project_number           TEXT,
+  project_type             TEXT,
+  client_party_code        TEXT,              -- Client Resp. Party (FK added in real build; parties table comes later)
+  client_company           TEXT,
+  client_contact_name      TEXT,
+  client_contact_email     TEXT,
+  client_contact_phone     TEXT,
+  engineer                 TEXT,
+  architect                TEXT,
+  project_manager          TEXT,              -- FTQ360: pick a user or type a name ("Unspecified/Manual")
+  superintendent           TEXT,
+  quality_manager          TEXT,
+  office_address           TEXT
 );
 
 -- FTQ360 phase = one inspection stream of a building, each linked to one ITP template.
@@ -45,6 +68,9 @@ CREATE TABLE project_phases (
   name          TEXT NOT NULL,
   code          TEXT,                         -- e.g. SGR-2
   plan_code     TEXT REFERENCES itp_plans(code),
+  active        INTEGER NOT NULL DEFAULT 1,
+  email         TEXT,
+  notes         TEXT,
   PRIMARY KEY (project_code, seq)
 );
 
@@ -62,10 +88,12 @@ CREATE TABLE project_locations (
 );
 
 -- Equipment stays with one project (gensets, elevator cars, pumps); used by T&C checklists.
+-- FTQ360 lists it per phase with a location column; code is <phase code>-<n>.
 CREATE TABLE project_equipment (
   id            INTEGER PRIMARY KEY,
   project_code  TEXT NOT NULL REFERENCES projects(code),
   phase_seq     INTEGER,
+  location_id   INTEGER REFERENCES project_locations(id),
   code          TEXT NOT NULL,
   name          TEXT NOT NULL,
   UNIQUE (project_code, code)
@@ -255,6 +283,8 @@ CREATE TABLE reference_docs (
 
 -- ---------- project ITP (the inspection plan of a project) ----------
 -- One row per planned inspection line (FTQ360 ITP List). % Done comes from v_itp_progress.
+-- NULL location / party / equipment / inspector = "(All …)" in FTQ360. DMCI's live setup mostly
+-- uses one ITP per checklist with everything "(All)" and qty 1, i.e. the phase's allowed checklists.
 CREATE TABLE project_itps (
   itp_code                TEXT PRIMARY KEY,   -- e.g. SGR-2-03
   project_code            TEXT NOT NULL REFERENCES projects(code),
@@ -270,6 +300,12 @@ CREATE TABLE project_itps (
   start_on                TEXT,
   due_on                  TEXT,
   notes                   TEXT,
+  insp_type               TEXT,
+  seq                     INTEGER,
+  predecessor_itp_code    TEXT REFERENCES project_itps(itp_code),   -- must be done first
+  gps_location            TEXT,
+  location_ref            TEXT,
+  active                  INTEGER NOT NULL DEFAULT 1,
   FOREIGN KEY (project_code, phase_seq) REFERENCES project_phases(project_code, seq)
 );
 

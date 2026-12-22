@@ -29,6 +29,32 @@ FTQ360 works the same way at every level. **Setup tables** (System Admin) define
 
 ---
 
+## 1b. Project setup flow (System Admin → Project Setup)
+
+Reviewed on Sage Residences (B-SGR). Add forms were opened and cancelled; nothing was saved.
+
+| Step | What you do in FTQ360 | Form fields | Auto behaviour | QCS |
+|---|---|---|---|---|
+| 1. Add project | Projects → **Add New** | Division, Title, Code | The code is pre-filled with the next number (e.g. `1023`). The Title box takes **one project per line, up to 20**, for bulk creation. | `projects` |
+| 2. Fill in project details | Select the row; edit in the right panel | Active, Name, Code, Division, "Activate access for automated Print Outs", Email, Plan. **Additional Details:** Sequence, Project Information, Private Notes, Location, Project Address, Government Authority, Application No., Permit No., File No., Plan No., Plan Version No., Project No., Project Type, Client Resp. Party, Client Company / Contact Name / Email / Phone, Engineer, Architect, User Fields 1–5, Project Manager / Superintendent / Quality Manager (pick a user or type a name), Office Address | Edits save straight from the panel (no Save button) | `projects.*` |
+| 3. Give access | Projects Access → Checklists / Resp. Parties / Inspectors ("Some (166 of 168)") | pick lists | | `project_checklists`, `project_parties`, `user_projects` |
+| 4. Add phases | **Go to Phases** → Add New | Title (one per line, up to 20), Code | Code pre-filled as `<project>-<n>` | `project_phases` |
+| 5. Link the ITP template | Select the phase → **Plan** (e.g. "Architectural QC Inspection Checklists (P-3)"); Additional Details: Sequence, Email, Notes; its own access lists | | The phase's ITP list follows the plan | `project_phases.plan_code` |
+| 6. Add locations | Phase → Go to **Locations** → Add New | Name, Code, Phase ("All Phase" or one phase), References | Codes run `SGR-1, SGR-2 …` per project | `project_locations` |
+| 7. Add equipment | Phase → Go to **Equipment** → Add New | Title (one per line, **up to 100**), Code | Code `<phase code>-<n>` (e.g. `SGR-5-1`). The list shows Name, Code, Phase, Location. Add form opens by itself when the list is empty. | `project_equipment` (+ `location_id`) |
+| 8. ITPs | Phase → Go to **ITPs** → Add New | ITPs to create (count), Code (`SGR-5-81`), Checklist | Detail panel: Active, Code, Checklist, Notes, Num. of Inspections, Phase, Location, Responsible Party, Equipment, Inspector, Insp. Affiliation, Insp. Type; **Additional Details:** GPS Location, Sequence, **Predecessor ITP**, Start Date, Due Date, Location/Ref# | `project_itps` |
+| — | Row menu (•••) | Duplicate, Deactivate, Delete | "Active" never removes access to past inspections | `active` flags |
+
+**Codes and naming as used by DMCI:**
+- **Projects:** `<letter>-<site>-<tower>`, e.g. A-KLH, B-SGR, C-ALD-A, B-MLP2-A.1. The letter prefix is probably the construction area/group. ⚠ Confirm with DMCI.
+- **Phases:** discipline streams, not building stages. Sage Residences has Structural QC Inspection, Testing & Commissioning CAS, Architectural QC Inspection, MEPFS Inspection, Testing & Commissioning MEPFS, Safety Inspection and Best Managed Project Audit (9 in total, 7 active).
+- **Locations:** levels of the tower, e.g. Foundation, Underground and Exposed Tanks, Basement Parking Level 8…1, Ground Floor Amenities, then Typical Residential Floors 2nd–40th+. They apply to all phases.
+- **ITPs:** in the live data, each phase has about **one ITP per allowed checklist**. Every filter is left as "(All)", Qty is 1 and there are no dates. For example, Sage Residences / Architectural has 85 ITPs, one per architectural checklist. So in practice DMCI uses ITPs as *"which checklists this phase may use"*, not as a dated schedule. Only some projects fill in dates (seen on the ITP Timeline).
+
+**Hierarchy, as FTQ360 actually stores it:** Project → Phase → (Locations are per project; Equipment and ITPs are per phase).
+
+---
+
 ## 2. Screen by screen
 
 ### 2.1 System Admin → Project Setup (`/NewSettings/CommunitySetup`)
@@ -66,9 +92,9 @@ FTQ360 works the same way at every level. **Setup tables** (System Admin) define
 Locations are used in three places: the inspection header, each checkpoint (where the deficiency is) and the ITP line.
 → `inspections.location_id`, `inspection_checkpoints.location_id`, `project_itps.location_id`.
 
-### 2.4 Project → Equipment
-This screen was reached only from the menu; its contents weren't reviewed. FTQ360's own glossary describes equipment as a capital asset with a unique identity that stays on one project. A movable item is an *Asset*, which is a different thing.
-→ `project_equipment`, used by `project_itps.equipment_id` and `inspections.equipment_id` (T&C: gensets, elevator cars, pumps).
+### 2.4 Phase → Equipment
+Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, Location. Sage Residences / Architectural has none; equipment is used by the T&C phases. FTQ360's own glossary describes equipment as a capital asset that stays on one project. A movable item is an *Asset*, which is a different thing.
+→ `project_equipment` (`phase_seq`, `location_id`), used by `project_itps.equipment_id` and `inspections.equipment_id`.
 
 ### 2.5 System Tables → ITP Template Setup (`/NewSettings/PlanSetup`)
 | FTQ360 | QCS |
@@ -95,6 +121,8 @@ This screen was reached only from the menu; its contents weren't reviewed. FTQ36
 | Qty, Notes | `.qty`, `.notes` |
 | Timeline "Assign…" | updates `project_itps.inspector_id` and the dates |
 | Timeline filter "Not Started + Partial" | `v_itp_progress` where `pct_done < 100` |
+| Additional Details: Sequence, Predecessor ITP, GPS Location, Location/Ref#, Insp. Type | `project_itps.seq`, `.predecessor_itp_code`, `.gps_location`, `.location_ref`, `.insp_type` |
+| "(All …)" in any filter | NULL in that column |
 
 ### 2.7 System Admin → Checklist Setup (`/NewSettings/ChecklistSetup`)
 | FTQ360 | QCS |
@@ -336,9 +364,13 @@ erDiagram
 | 10 | Assets (movable equipment) | Separate term | Not used | Skip unless DMCI tracks movable equipment. |
 | 11 | Sync timestamps | Implicit | Offline-first | Add `updated_at` / `synced_at` to transactional tables. |
 | 12 | Storage (858 GB attachments) | S3-like | Not sized | Plan object storage and migration batches. |
+| 13 | How ITPs are used | Mostly an "allowed checklists per phase" list: all "(All)", Qty 1, no dates | Prototype shows a dated ITP schedule | Support both. Default new phases to "copy all plan checklists, Qty 1"; dates are optional. |
+| 14 | Phases | Discipline streams (Structural, Architectural, MEPFS, T&C CAS, T&C MEPFS, Safety, BMP Audit) | Prototype phases match the first four | Add Safety, T&C CAS / MEPFS and Best Managed Project Audit to the sample data. |
+| 15 | Bulk create | One name per line (20 projects/phases, 100 equipment) | Single add | Keep bulk add in the QCS setup screens. |
+| 16 | Predecessor ITP | Optional dependency between ITPs | BRD "With prerequisites" checklists | Map to `predecessor_itp_code`; decide whether it blocks or only warns. |
 
 ## 7. Not observed (for a later pass)
-- Equipment list contents.
+- Equipment on a T&C phase (the Architectural phase has none).
 - Key Metric detail panel.
 - Dashboards → Explore.
 - Print Out run options (filters).

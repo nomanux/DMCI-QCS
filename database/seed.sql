@@ -37,13 +37,13 @@ INSERT INTO itp_plans (code, name, description) VALUES
   ('P-6', 'Post-Construction Checklists', 'ITP for the Post-Construction phase'),
   ('P-7', 'Site Safety Checklists', 'Project-level ITP (all phases)');
 
-INSERT INTO projects (code, name, division, location, active, ftq360_inspection_count, email, printouts_enabled, plan_code) VALUES
-  ('SGR', 'Sage Residences', 'Construction', 'Mandaluyong', 1, 2140, 'qc-sgr@example.com', 1, 'P-7'),
-  ('ALD', 'Alder Residences', 'Construction', 'Taguig', 1, 1822, 'qc-ald@example.com', 1, 'P-7'),
-  ('MPP2', 'Mulberry Place Phase 2', 'Construction', 'Taguig', 1, 1510, 'qc-mpp2@example.com', 1, 'P-7'),
-  ('SLC', 'Solmera Coast', 'Construction', 'San Juan, Batangas', 1, 1268, 'qc-slc@example.com', 1, 'P-7'),
-  ('KLH', 'Kalea Heights', 'Construction', 'Talisay, Cebu', 1, 944, 'qc-klh@example.com', 1, 'P-7'),
-  ('FAR', 'Fairlane Residences', 'Construction', 'Pasig', 0, 3301, 'qc-far@example.com', 0, 'P-7');
+INSERT INTO projects (code, name, division, location, active, ftq360_inspection_count, email, printouts_enabled, plan_code, seq, project_type, project_number, quality_manager) VALUES
+  ('SGR', 'Sage Residences', 'Construction', 'Mandaluyong', 1, 2140, 'qc-sgr@example.com', 1, 'P-7', 100, 'Residential condominium', 'PRJ-2026-001', 'Lorna Garcia'),
+  ('ALD', 'Alder Residences', 'Construction', 'Taguig', 1, 1822, 'qc-ald@example.com', 1, 'P-7', 200, 'Residential condominium', 'PRJ-2026-002', 'Lorna Garcia'),
+  ('MPP2', 'Mulberry Place Phase 2', 'Construction', 'Taguig', 1, 1510, 'qc-mpp2@example.com', 1, 'P-7', 300, 'Residential condominium', 'PRJ-2026-003', 'Lorna Garcia'),
+  ('SLC', 'Solmera Coast', 'Construction', 'San Juan, Batangas', 1, 1268, 'qc-slc@example.com', 1, 'P-7', 400, 'Residential condominium', 'PRJ-2026-004', 'Lorna Garcia'),
+  ('KLH', 'Kalea Heights', 'Construction', 'Talisay, Cebu', 1, 944, 'qc-klh@example.com', 1, 'P-7', 500, 'Residential condominium', 'PRJ-2026-005', 'Lorna Garcia'),
+  ('FAR', 'Fairlane Residences', 'Construction', 'Pasig', 0, 3301, 'qc-far@example.com', 0, 'P-7', 600, 'Residential condominium', 'PRJ-2026-006', 'Lorna Garcia');
 
 INSERT INTO project_phases (project_code, seq, name, code, plan_code) VALUES
   ('SGR', 1, 'Structural QC Inspection', 'SGR-1', 'P-1'),
@@ -298,15 +298,15 @@ INSERT INTO project_locations (id, project_code, phase_seq, code, name, building
   (233, 'FAR', NULL, 'T3-15F', 'Tower 3 · 15F', 'Tower 3', '15F', 17),
   (234, 'FAR', NULL, 'T3-Roof Deck', 'Tower 3 · Roof Deck', 'Tower 3', 'Roof Deck', 18);
 
-INSERT INTO project_equipment (id, project_code, phase_seq, code, name) VALUES
-  (1, 'SGR', 4, 'GS-1', 'Genset 1 (Tower 1)'),
-  (2, 'SGR', 4, 'ELV-1', 'Elevator Car 1 (Tower 1)'),
-  (3, 'SGR', 4, 'ELV-2', 'Elevator Car 2 (Tower 1)'),
-  (4, 'SGR', 4, 'FP-1', 'Fire Pump 1 (Tower 1)'),
-  (5, 'ALD', 3, 'GS-1', 'Genset 1 (Bldg A)'),
-  (6, 'ALD', 3, 'ELV-1', 'Elevator Car 1 (Bldg A)'),
-  (7, 'ALD', 3, 'ELV-2', 'Elevator Car 2 (Bldg A)'),
-  (8, 'ALD', 3, 'FP-1', 'Fire Pump 1 (Bldg A)');
+INSERT INTO project_equipment (id, project_code, phase_seq, location_id, code, name) VALUES
+  (1, 'SGR', 4, 18, 'SGR-4-GS-1', 'Genset 1 (Tower 1)'),
+  (2, 'SGR', 4, 18, 'SGR-4-ELV-1', 'Elevator Car 1 (Tower 1)'),
+  (3, 'SGR', 4, 18, 'SGR-4-ELV-2', 'Elevator Car 2 (Tower 1)'),
+  (4, 'SGR', 4, 18, 'SGR-4-FP-1', 'Fire Pump 1 (Tower 1)'),
+  (5, 'ALD', 3, 54, 'ALD-3-GS-1', 'Genset 1 (Bldg A)'),
+  (6, 'ALD', 3, 54, 'ALD-3-ELV-1', 'Elevator Car 1 (Bldg A)'),
+  (7, 'ALD', 3, 54, 'ALD-3-ELV-2', 'Elevator Car 2 (Bldg A)'),
+  (8, 'ALD', 3, 54, 'ALD-3-FP-1', 'Fire Pump 1 (Bldg A)');
 
 INSERT INTO categories (code, name, type, notes) VALUES
   ('ar', 'Architectural', 'Quality', 'Architectural works'),
