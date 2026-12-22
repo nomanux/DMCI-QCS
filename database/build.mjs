@@ -16,6 +16,7 @@ import {
 } from '../src/data.js'
 import { PLAN_DEF, planFor, affilFor, inspTypeFor, phasesOf, locsOf, equipOf, itpsOf, checklistAccess, projectAccess } from '../src/setup.js'
 import { checkpointsOf, countOf, typeOfChecklist } from '../src/checklistSetup.js'
+import { FTQ_ACCESS, FTQ_CHECKLISTS, FTQ_SYNCED_CHECKPOINTS, FTQ_TOTALS, ftqCheckpointsOf } from '../src/ftq360Sync.js'
 import { SECTIONS } from '../src/pages/sections.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -304,6 +305,14 @@ sql += rows('corrective_actions', ['id', 'inspection_id', 'description', 'correc
 sql += rows('print_outs', ['code', 'name', 'description', 'schedule', 'grouped_by'], printOuts)
 sql += rows('print_out_subscriptions', ['print_out_code', 'project_code', 'responsible_party_code'], subs)
 sql += rows('print_out_runs', ['id', 'print_out_code', 'run_by', 'run_at', 'filters', 'file_name'], runs)
+sql += rows('ftq_checklists', ['code', 'title', 'checklist_type', 'category', 'checkpoints', 'synced_in_full'],
+  FTQ_CHECKLISTS.map(c => [c.code, c.name, c.type, c.cat, c.cps, FTQ_SYNCED_CHECKPOINTS.includes(c.code) ? 1 : 0]))
+sql += rows('ftq_checkpoints', ['ftq_id', 'checklist_code', 'parent_id', 'seq', 'type_code', 'category', 'active', 'text'],
+  FTQ_SYNCED_CHECKPOINTS.flatMap(code => ftqCheckpointsOf(code).sort((a, b) => (a.parent ? 1 : 0) - (b.parent ? 1 : 0))
+    .map(r => [r.id, code, r.parent, r.seq, r.type, r.cat, r.active ? 1 : 0, r.text])))
+sql += rows('ftq_checklist_projects', ['checklist_code', 'project'], Object.entries(FTQ_ACCESS).flatMap(([k, a]) => a.projects.map(p => [k, p])))
+sql += rows('ftq_checklist_access_counts', ['checklist_code', 'parties', 'parties_total', 'inspectors', 'inspectors_total'],
+  Object.entries(FTQ_ACCESS).map(([k, a]) => [k, a.parties, FTQ_TOTALS.parties, a.inspectors, FTQ_TOTALS.inspectors]))
 sql += rows('activity_log', ['id', 'logged_at', 'user_id', 'entity', 'details'], activity)
 writeFileSync(join(here, 'seed.sql'), sql)
 console.log('wrote database/seed.sql')

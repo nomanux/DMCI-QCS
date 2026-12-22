@@ -18,12 +18,13 @@ export const CP_TYPES = [
   ['Layout', ['Header', 'Safety Header', 'Inspector Instructions', 'Image']],
   ['Status (creates deficiencies)', ['Quality', 'Quality Deficiency', 'Quality Hotspot', 'Safety', 'Safety Hotspot', 'Safety Violation']],
   ['Sign-off', ['Approval']],
-  ['Data entry', ['Data', 'Half-width Data', 'Equipment']],
+  ['Data entry', ['Data', 'Half-width Data', 'Equipment', 'Dynamic Table Column']],
   ['Score (1–5 stars)', ['Score-Budget', 'Score-Cleanliness', 'Score-Productivity', 'Score-Project Management', 'Score-Quality', 'Score-Safety', 'Score-Schedule', 'Score-Teamwork']],
-  ['Dynamic', ['Dynamic Checkpoint Button']],
+  ['Dynamic', ['Dynamic Checkpoint Button', 'Dynamic Table Button']],
 ]
 export const kindOf = type =>
-  /Header|Instructions|^Image$/.test(type) ? 'layout'
+  type === 'Dynamic Table Column' ? 'data'
+  : /Header|Instructions|^Image$/.test(type) ? 'layout'
   : type === 'Approval' ? 'approval'
   : /Data|^Equipment$/.test(type) ? 'data'
   : type.startsWith('Score') ? 'score'
@@ -34,6 +35,7 @@ export const statusSetOf = type =>
   : type.startsWith('Safety') ? ['SAFE', 'FAILED', 'OPEN', 'NA'] : ['FTQ', 'FIXED', 'OPN', 'NA', 'PC', 'ABR']
 
 export const catLabel = code => {
+  if (code && code.includes('(')) return code   // already a label (FTQ360 synced data)
   const c = CATS.find(x => x[1] === code)
   return c ? `${c[0]} (${c[1]})` : code === 'sig' ? 'Signatory (sig)' : '(Same as Checklist)'
 }

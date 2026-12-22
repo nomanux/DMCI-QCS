@@ -513,3 +513,36 @@ CREATE VIEW v_inspector_access AS
   FROM user_projects up
   JOIN project_checklists pc ON pc.project_code = up.project_code
   JOIN checklist_users cu ON cu.checklist_code = pc.checklist_code AND cu.user_id = up.user_id;
+
+-- ---------- FTQ360 synced sample (read-only, 22 Dec 2026) ----------
+-- Real DMCI data, kept apart from the QCS sample so the two never mix. See src/ftq360Sync.js.
+CREATE TABLE ftq_checklists (
+  code            TEXT PRIMARY KEY,
+  title           TEXT NOT NULL,
+  checklist_type  TEXT NOT NULL,
+  category        TEXT,
+  checkpoints     INTEGER NOT NULL,     -- FTQ360's count
+  synced_in_full  INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE ftq_checkpoints (
+  ftq_id          INTEGER PRIMARY KEY,  -- FTQ360 checkpoint id
+  checklist_code  TEXT NOT NULL REFERENCES ftq_checklists(code),
+  parent_id       INTEGER REFERENCES ftq_checkpoints(ftq_id),   -- dynamic button / table → its children
+  seq             REAL NOT NULL,        -- FTQ360 allows 22.25, 22.5 … to insert between rows
+  type_code       TEXT NOT NULL,
+  category        TEXT,                 -- NULL = same as checklist
+  active          INTEGER NOT NULL,
+  text            TEXT NOT NULL
+);
+CREATE TABLE ftq_checklist_projects (
+  checklist_code  TEXT NOT NULL REFERENCES ftq_checklists(code),
+  project         TEXT NOT NULL,        -- 'Name (CODE)' as FTQ360 shows it
+  PRIMARY KEY (checklist_code, project)
+);
+CREATE TABLE ftq_checklist_access_counts (
+  checklist_code  TEXT PRIMARY KEY REFERENCES ftq_checklists(code),
+  parties         INTEGER NOT NULL,     -- names not synced (people)
+  parties_total   INTEGER NOT NULL,
+  inspectors      INTEGER NOT NULL,
+  inspectors_total INTEGER NOT NULL
+);

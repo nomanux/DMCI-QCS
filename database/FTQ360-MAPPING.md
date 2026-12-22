@@ -166,6 +166,18 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 - QCS additions from the BRD (workflow type, segment lock, prerequisites, versions) are kept in their own "new in QCS" sections.
 - The data comes from `src/checklistSetup.js`, which also fills `checkpoint_templates` in the demo database.
 
+**Synced sample (22 Dec 2026, read-only):** `src/ftq360Sync.js` and the `ftq_*` tables in the demo DB hold real DMCI data. In the app, pick **Source: FTQ360 synced** on Checklist Setup to see it.
+- **What's included:** all 165 active checklists (3 test/demo ones left out), with their real type, category and checkpoint count.
+- **Synced in full:** the checkpoints and access of 3 checklists: NCR-ST, the Lightning Arrester T&C form and SAFETY AUDIT.
+- **What came from FTQ360:** the projects each checklist is open to. For responsible parties and inspectors, only the counts were taken, because their names are people's names.
+- **Read-only endpoints it came from:** `Checklist_GetList`, `Checkpoint_GetList?checklistId=`, `Checklist_GetCommunityFilter`, `…VendorFilterStats`, `…InspectorFilterStats`, `Trade_GetList` and `Checkpoint_GetTypeDict`.
+- **New things the real data shows:**
+  - a **Dynamic Table Button** whose children are **Dynamic Table Column** rows (the NCR material quantity table)
+  - decimal sequences (22.25, 22.5) used to insert rows
+  - inactive checkpoints kept in place
+  - a category per checkpoint (e.g. T&C-Document, T&C-Auxiliary, Signatory)
+- **Full volume in FTQ360:** 310 checklists (168 active) and 17,069 checkpoints on the active ones.
+
 ### 2.8 Checklist → Checkpoints
 | FTQ360 | QCS |
 |---|---|

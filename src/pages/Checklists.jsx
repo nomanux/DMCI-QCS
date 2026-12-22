@@ -5,6 +5,7 @@ import { useStore } from '../store.jsx'
 import { PageHead, StPill } from '../components/ui.jsx'
 import { ActiveSwitch, Access, AccessPicker, Field, GoTo, More, Pick, RowMenu, Toggle } from '../components/setupUi.jsx'
 import { checklistAccess, partyAccessRows, projectAccessRows, userAccessRows } from '../setup.js'
+import { FTQ_ACCESS, FTQ_CHECKLISTS, FTQ_SYNCED_AT, FTQ_SYNCED_CHECKPOINTS, FTQ_TOTALS, ftqCheckpointsOf } from '../ftq360Sync.js'
 import {
   CHECKLIST_TYPES, CP_TYPES, VERSIONS, catLabel, checkpointsOf, detailsOf, kindOf, statusSetOf, typeOfChecklist,
 } from '../checklistSetup.js'
@@ -229,7 +230,8 @@ function QuickPreview({ c, rows, at, all, setAll, onClose }) {
         })}
       </div>
       <div style={{ padding: '8px 16px 12px', textAlign: 'right', fontSize: 12, color: 'var(--g600)', borderTop: '1px solid var(--g100)', marginTop: 6 }}>
-        {list.length <= 20 ? `All ${list.length} checkpoints shown.`
+        {!list.length ? (c.ftq ? `${c.cps} checkpoints in FTQ360 — not synced in this sample.` : 'No checkpoints yet.')
+          : list.length <= 20 ? `All ${list.length} checkpoints shown.`
           : all ? <>All {list.length} checkpoints shown. <button className="id" style={{ fontSize: 12 }} onClick={() => setAll(false)}>Show less..</button></>
           : <>First 20 of {list.length} checkpoints shown. <button className="id" style={{ fontSize: 12 }} onClick={() => setAll(true)}>Show all..</button></>}
       </div>
@@ -249,6 +251,8 @@ export default function Checklists() {
   const [cat, setCat] = useState('All Categories')
   const [modal, setModal] = useState(null)   // 'add' | 'copy' | 'preview' | {addTo: id}
   const [addMenu, setAddMenu] = useState(false)
+  const [src, setSrc] = useState('qcs')        // 'qcs' = QCS sample, 'ftq' = read-only sample synced from FTQ360
+  const readOnly = () => toast('This is read-only data synced from FTQ360. Switch the source to "QCS sample" to add or edit.')
   const [added, setAdded] = useState({})
   const [inactive, setInactive] = useState({})
   const [expanded, setExpanded] = useState({})
@@ -267,9 +271,11 @@ export default function Checklists() {
     setPeek(p => (p && p.code === code ? null : { code, at: { x: r.left - 8, top: r.top, bottom: r.bottom } }))
   }
 
-  const allCl = [...CHECKLISTS, ...(added.checklists || [])]
+  const ftq = src === 'ftq'
+  const allCl = ftq ? FTQ_CHECKLISTS : [...CHECKLISTS, ...(added.checklists || [])]
   const cl = allCl.find(c => c.code === clCode)
   const cpsOf = code => {
+    if (ftq) return (ftqCheckpointsOf(code) || []).map(r => (`cp:${r.id}` in inactive ? { ...r, active: !inactive[`cp:${r.id}`] } : r))
     const base = CHECKLISTS.some(c => c.code === code) ? checkpointsOf(code) : (added[`src:${code}`] ? checkpointsOf(added[`src:${code}`]) : [])
     return [...base, ...(added[`cps:${code}`] || [])].map(r => (`cp:${r.id}` in inactive ? { ...r, active: !inactive[`cp:${r.id}`] } : r))
   }
@@ -338,7 +344,8 @@ export default function Checklists() {
   }
 
   const L = lvl === 'checklists' ? { one: 'Checklist', many: 'Checklists' } : { one: 'Checkpoint', many: 'Checkpoints' }
-  const cpCount = c => cpsOf(c.code).length
+  const cpCount = c => (c.ftq ? c.cps : cpsOf(c.code).length)
+  const catOpts = ftq ? [...new Set(FTQ_CHECKLISTS.map(c => c.cat))].sort() : CATS.map(t => t[0])
 
   return (
     <>
@@ -346,17 +353,18 @@ export default function Checklists() {
         <button className="x" style={{ width: 26, height: 26, verticalAlign: 'middle', display: 'inline-flex' }} data-peek title="Preview checkpoints"
           aria-label="Preview checkpoints" onClick={e => openPeek(cl.code, e)}>{I('eye', 'sm')}</button></>}
         sub={lvl === 'checklists'
-          ? `310 checklists in FTQ360 (sample of ${CHECKLISTS.length}). A checklist is a template; each inspection copies it, so past inspections keep their version.`
+          ? (ftq ? `Read-only sample synced from FTQ360 on ${FTQ_SYNCED_AT}: all ${FTQ_CHECKLISTS.length} active checklists with real types, categories and counts. Checkpoints and access were synced for ${FTQ_SYNCED_CHECKPOINTS.length} of them (marked ✓).`
+            : `310 checklists in FTQ360 (sample of ${CHECKLISTS.length}). A checklist is a template; each inspection copies it, so past inspections keep their version.`)
           : 'Headers group checkpoints. Dynamic buttons add their child checkpoints on site, e.g. one finding per defect.'}>
         {lvl === 'checkpoints' && <button className="btn sec" onClick={() => setModal('preview')}>{I('eye', 'sm')} Inspector view</button>}
         {lvl === 'checkpoints' && <button className="btn sec" onClick={backToLists}>{I('left', 'sm')} Back to Checklists</button>}
         <div style={{ position: 'relative', display: 'inline-flex' }}>
-          <button className="btn pri" style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }} onClick={() => setModal('add')}>{I('plus', 'sm')} Add New</button>
+          <button className="btn pri" style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }} onClick={() => (ftq ? readOnly() : setModal('add'))}>{I('plus', 'sm')} Add New</button>
           <button className="btn pri" aria-label="More add options" style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderLeft: '1px solid rgba(255,255,255,.35)', padding: '0 8px' }}
             onClick={() => setAddMenu(!addMenu)}>{I('down', 'sm')}</button>
           {addMenu && (
             <div className="menu" style={{ top: 42 }} onMouseLeave={() => setAddMenu(false)}>
-              <button onClick={() => { setAddMenu(false); setModal('copy') }}>{I('list', 'sm')} {lvl === 'checklists' ? 'Browse Library' : 'Add from Checklist'}</button>
+              <button onClick={() => { setAddMenu(false); ftq ? readOnly() : setModal('copy') }}>{I('list', 'sm')} {lvl === 'checklists' ? 'Browse Library' : 'Add from Checklist'}</button>
             </div>
           )}
         </div>
@@ -372,10 +380,17 @@ export default function Checklists() {
         <div className="card">
           <div className="ch">
             <div style={{ display: 'flex', gap: 8, flex: 1, flexWrap: 'wrap' }}>
-              <input className="in" style={{ maxWidth: 260 }} placeholder={`Search ${L.many}…`} value={q} onChange={e => setQ(e.target.value)} />
+              {lvl === 'checklists' && (
+                <select className="in" style={{ width: 210 }} aria-label="Source" value={src}
+                  onChange={e => { setSrc(e.target.value); setCat('All Categories'); setSelKey(null); setPeek(null) }}>
+                  <option value="qcs">Source: QCS sample ({CHECKLISTS.length})</option>
+                  <option value="ftq">Source: FTQ360 synced ({FTQ_CHECKLISTS.length})</option>
+                </select>
+              )}
+              <input className="in" style={{ maxWidth: 240 }} placeholder={`Search ${L.many}…`} value={q} onChange={e => setQ(e.target.value)} />
               {lvl === 'checklists' && (
                 <select className="in" style={{ width: 200 }} value={cat} onChange={e => setCat(e.target.value)}>
-                  <option>All Categories</option>{CATS.map(t => <option key={t[1]}>{t[0]}</option>)}
+                  <option>All Categories</option>{catOpts.map(t => <option key={t}>{t}</option>)}
                 </select>
               )}
               <select className="in" style={{ width: 120 }} value={show} onChange={e => setShow(e.target.value)}>
@@ -392,7 +407,8 @@ export default function Checklists() {
                 <tbody>
                   {clRows.map(c => (
                     <tr key={c.code} className={c === selCl ? 'sel' : ''} style={{ cursor: 'pointer' }} onClick={() => setSelKey(c.code)}>
-                      <td className="m"><span className={`dotc ${c.active ? '' : 'off'}`} />{c.name}</td>
+                      <td className="m"><span className={`dotc ${c.active ? '' : 'off'}`} />{c.name}
+                        {c.ftq && FTQ_SYNCED_CHECKPOINTS.includes(c.code) && <span className="pill green" style={{ marginLeft: 6 }} title="Checkpoints and access synced">✓ synced</span>}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{c.code}</td>
                       <td><div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' }}>
                         <button className="x" style={{ width: 24, height: 24, verticalAlign: 'middle', color: peek && peek.code === c.code ? 'var(--g900)' : 'var(--g400)' }}
@@ -400,9 +416,9 @@ export default function Checklists() {
                         <span className="id" title="Open checkpoints" onClick={e => { e.stopPropagation(); openCps(c.code) }}>{cpCount(c)} Checkpoints</span>
                       </div></td>
                       <td>{c.type || typeOfChecklist(c)}</td>
-                      <td>{catLabel((CATS.find(x => x[0] === c.cat) || [])[1])}</td>
-                      <td><span className={`pill ${c.flow === 'Sequential' ? '' : 'violet'}`}>{c.flow}</span></td>
-                      <td>{c.ver}</td>
+                      <td>{c.ftq ? c.cat : catLabel((CATS.find(x => x[0] === c.cat) || [])[1])}</td>
+                      <td>{c.ftq ? <span className="sub">—</span> : <span className={`pill ${c.flow === 'Sequential' ? '' : 'violet'}`}>{c.flow}</span>}</td>
+                      <td>{c.ftq ? <span className="sub">FTQ360</span> : c.ver}</td>
                     </tr>
                   ))}
                   {!clRows.length && <tr><td colSpan={7} className="sub" style={{ textAlign: 'center', padding: 28 }}>No checklists match.</td></tr>}
@@ -442,28 +458,32 @@ export default function Checklists() {
                               </tr>
                             ))}
                             <tr><td /><td colSpan={4} style={{ paddingLeft: 36 }}>
-                              <button className="lnk" onClick={() => setModal({ addTo: r.id })}>{I('plus', 'sm')} Add dynamic Checkpoints</button>
+                              <button className="lnk" onClick={() => (ftq ? readOnly() : setModal({ addTo: r.id }))}>{I('plus', 'sm')} Add dynamic Checkpoints</button>
                             </td></tr>
                           </>
                         )}
                       </Fragment>
                     )
                   })}
-                  {!top.length && <tr><td colSpan={5} className="sub" style={{ textAlign: 'center', padding: 28 }}>No checkpoints yet. Use Add New, or Add from Checklist to copy some.</td></tr>}
+                  {!top.length && <tr><td colSpan={5} className="sub" style={{ textAlign: 'center', padding: 28 }}>
+                    {cl && cl.ftq ? `This checklist has ${cl.cps} checkpoints in FTQ360, but only ${FTQ_SYNCED_CHECKPOINTS.length} checklists were synced in full (marked ✓ synced).`
+                      : 'No checkpoints yet. Use Add New, or Add from Checklist to copy some.'}</td></tr>}
                 </tbody>
               </table>
             )}
           </div>
           <div className="pag" style={{ justifyContent: 'flex-start' }}>
-            <button className="lnk" onClick={() => setModal('add')}>{I('plus', 'sm')} Add {L.many}</button>
+            <button className="lnk" onClick={() => (ftq ? readOnly() : setModal('add'))}>{I('plus', 'sm')} Add {L.many}</button>
           </div>
         </div>
 
-        {lvl === 'checklists' && selCl && <ChecklistPanel key={selCl.code} c={selCl} n={cpCount(selCl)} onGo={() => openCps(selCl.code)}
+        {lvl === 'checklists' && selCl && selCl.ftq && <FtqChecklistPanel key={selCl.code} c={selCl} onGo={() => openCps(selCl.code)}
+          onProjects={() => setPicker({ code: selCl.code, kind: 'ftqProjects' })} />}
+        {lvl === 'checklists' && selCl && !selCl.ftq && <ChecklistPanel key={selCl.code} c={selCl} n={cpCount(selCl)} onGo={() => openCps(selCl.code)}
           acc={accessOf(selCl)} onPick={kind => setPicker({ code: selCl.code, kind })}
           onToggle={() => setInactive(s => ({ ...s, [`cl:${selCl.code}`]: selCl.active }))} />}
         {lvl === 'checkpoints' && selCp && <CheckpointPanel key={selCp.id} r={selCp} cl={cl}
-          onToggle={() => setInactive(s => ({ ...s, [`cp:${selCp.id}`]: selCp.active }))} onAddChild={() => setModal({ addTo: selCp.id })} />}
+          onToggle={() => setInactive(s => ({ ...s, [`cp:${selCp.id}`]: selCp.active }))} onAddChild={() => (ftq ? readOnly() : setModal({ addTo: selCp.id }))} />}
         {lvl === 'checkpoints' && !selCp && <div className="card"><div className="cb sub" style={{ textAlign: 'center', padding: 40 }}>No checkpoint selected.</div></div>}
       </div>
 
@@ -472,7 +492,13 @@ export default function Checklists() {
         nextCode={lvl === 'checklists' ? nextCl : nextCp(modal.addTo ? cps.find(r => r.id === modal.addTo) : null)} />}
       {modal === 'copy' && <CopyModal lvl={lvl} current={cl && cl.code} onClose={() => setModal(null)} onCopy={copy} />}
       {modal === 'preview' && <Preview c={cl} rows={cps} onClose={() => setModal(null)} />}
-      {picker && (() => {
+      {picker && picker.kind === 'ftqProjects' && (() => {
+        const names = FTQ_ACCESS[picker.code].projects
+        return <AccessPicker title="Projects > Phases filter (synced from FTQ360)" column={`Project · ${names.length} of ${FTQ_TOTALS.projects} ticked in FTQ360`}
+          rows={names.map(n => ({ key: n, label: n }))} selected={names} onClose={() => setPicker(null)}
+          onSave={() => { setPicker(null); readOnly() }} />
+      })()}
+      {picker && picker.kind !== 'ftqProjects' && (() => {
         const c = allCl.find(x => x.code === picker.code)
         const cfg = {
           projects: ['Projects > Phases filter', 'Project', projectAccessRows()],
@@ -495,6 +521,42 @@ export default function Checklists() {
 }
 
 /* ---------- detail panels ---------- */
+
+/** Read-only panel for a checklist synced from FTQ360. */
+function FtqChecklistPanel({ c, onGo, onProjects }) {
+  const { toast } = useStore()
+  const a = FTQ_ACCESS[c.code]
+  const synced = FTQ_SYNCED_CHECKPOINTS.includes(c.code)
+  const names = kind => toast(`${kind} names weren't synced: they are people's names. FTQ360 shows the count only here.`)
+  return (
+    <div className="card">
+      <div className="ch" style={{ gap: 8 }}>
+        <GoTo main="cps" opts={[]} label={() => `Checkpoints (${c.cps})`} onGo={onGo} />
+        <span className="pill">FTQ360 · read-only</span>
+      </div>
+      <div className="cb" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <dl className="kv">
+          <dt>Checklist Title</dt><dd>{c.name}</dd>
+          <dt>Code</dt><dd>{c.code}</dd>
+          <dt>Type</dt><dd>{c.type}</dd>
+          <dt>Category</dt><dd>{c.cat}</dd>
+          <dt>Checkpoints</dt><dd>{c.cps}{synced ? ' · synced in full' : ' · count only'}</dd>
+        </dl>
+        <div className="f">
+          <label>Checklists Access</label>
+          {a ? (
+            <dl className="kv">
+              <dt>Projects</dt><dd><span className="id" role="button" onClick={onProjects}>Some ({a.projects.length} of {FTQ_TOTALS.projects})</span></dd>
+              <dt>Resp. Parties</dt><dd><span className="id" role="button" onClick={() => names('Responsible party')}>Some ({a.parties} of {FTQ_TOTALS.parties})</span></dd>
+              <dt>Inspectors</dt><dd><span className="id" role="button" onClick={() => names('Inspector')}>Some ({a.inspectors} of {FTQ_TOTALS.inspectors})</span></dd>
+            </dl>
+          ) : <p className="sub" style={{ margin: 0 }}>Not synced for this checklist (minimum sync covered {FTQ_SYNCED_CHECKPOINTS.length} checklists).</p>}
+        </div>
+        <p className="sub">Synced from FTQ360 on {FTQ_SYNCED_AT}. Read-only: nothing here changes FTQ360 or the QCS sample.</p>
+      </div>
+    </div>
+  )
+}
 
 function ChecklistPanel({ c, n, onGo, onToggle, acc, onPick }) {
   const d = detailsOf(c)
