@@ -115,7 +115,8 @@ CREATE TABLE checklists (
   version           TEXT NOT NULL,
   checkpoint_count  INTEGER NOT NULL,
   active            INTEGER NOT NULL DEFAULT 1,
-  checklist_type    TEXT NOT NULL DEFAULT 'Standard Checklist',  -- FTQ360 Type
+  checklist_type    TEXT NOT NULL DEFAULT 'Standard Checklist'   -- FTQ360 Type
+                    CHECK (checklist_type IN ('Standard Checklist', 'Building Block', 'Corrective Action', 'Equipment Checklist')),
   author            TEXT,                     -- FTQ360 "Additional Details"
   effective_date    TEXT,
   approved_by       TEXT
@@ -154,7 +155,11 @@ CREATE TABLE checkpoint_templates (
   mand_observation    INTEGER NOT NULL DEFAULT 0,
   mand_communication  INTEGER NOT NULL DEFAULT 0,
   mand_reason         INTEGER NOT NULL DEFAULT 0,
-  mand_correction     INTEGER NOT NULL DEFAULT 0
+  mand_correction     INTEGER NOT NULL DEFAULT 0,
+  auto_buttons        INTEGER NOT NULL DEFAULT 0,              -- Note Options: show options as buttons
+  group_adjacent      INTEGER NOT NULL DEFAULT 0,              -- Dynamic button: group with adjacent buttons
+  use_once            INTEGER NOT NULL DEFAULT 0,              -- Dynamic button: can be pressed once
+  locked_to           TEXT                                     -- 🆕 QCS: segment locked to a role (BRD)
 );
 
 CREATE TABLE responsible_parties (

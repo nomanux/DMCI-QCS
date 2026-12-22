@@ -140,6 +140,19 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 | Additional Details: Sequence, User Fields 1–5 | ⚠ not modelled. Add them if DMCI actually uses them. |
 | 🆕 Workflow type (Sequential / With prerequisites …) | `checklists.workflow_type`, from the BRD |
 
+**Checklist setup flow** (reviewed on DMCI's "Safety Audit (Jobsite Audit)", 102 checkpoints; forms opened and cancelled):
+- **Add New:** Title (one per line, **up to 100**), Code (auto, e.g. `CT255`), Type, Category. The ▾ menu has **Browse Library**, to start from an existing template.
+- **Types:** Standard Checklist, Building Block, Corrective Action, Equipment Checklist (`checklists.checklist_type`).
+- **List:** Checklist Name, Code, 👁 Checkpoints count (opens the checkpoint list), Type, Category. Grouping is by sequence.
+- **Panel:** Go to Checkpoints, row menu, Active, Title, Code, Type, Category, Checklists Access (Projects / Resp. Parties / Inspectors), References, Additional Details.
+
+**In the QCS app:** System Admin → Checklist Setup follows this flow (Checklists → Checkpoints).
+- It has the same panels, Add New in bulk, Browse Library and Add from Checklist.
+- Dynamic buttons expand to show their child checkpoints.
+- **Preview** shows the checklist the way an inspector sees it.
+- QCS additions from the BRD (workflow type, segment lock, prerequisites, versions) are kept in their own "new in QCS" sections.
+- The data comes from `src/checklistSetup.js`, which also fills `checkpoint_templates` in the demo database.
+
 ### 2.8 Checklist → Checkpoints
 | FTQ360 | QCS |
 |---|---|
@@ -153,6 +166,11 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 | Mandatory: Checkpoint / Attachment / Observation / Communication / Reason / Correction | `.mandatory`, `.mand_attachment`, `.mand_observation`, `.mand_communication`, `.mand_reason`, `.mand_correction` |
 | JR / JC (Job Ready vs Job Complete) | `.job_ready` |
 | References | `reference_docs` (owner_type = 'checkpoint') |
+| Dynamic button Behavior: Group with adjacent buttons, Use Once; Copy mode All data / Remove dynamically created items | `.group_adjacent`, `.use_once`, `.copy_mode` |
+| Note Options: Auto options as Buttons | `.auto_buttons` |
+| Key Metrics (per checkpoint; "No Key Metrics are active" when none for the category) | `key_metrics` by category |
+| Add New ▾ → **Add from Checklist** (copy checkpoints from another template) | inserts copies into `checkpoint_templates` |
+| Child codes `CT146-28-1 …`; "+ Add dynamic Checkpoints" row under an expanded button | `parent_id` + code suffix |
 
 **Checkpoint types** (`checkpoint_types`, 23 rows), grouped by how they behave:
 

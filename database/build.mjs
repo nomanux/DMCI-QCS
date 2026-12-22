@@ -15,6 +15,7 @@ import {
   PROJECTS, CATS, CHECKLISTS, PARTIES, REASONS, CORRS, PEOPLE, INS, DEFS, IRFS, SIGS, WFL, IST, LOCS,
 } from '../src/data.js'
 import { PLAN_DEF, planFor, affilFor, inspTypeFor, phasesOf, locsOf, equipOf, itpsOf } from '../src/setup.js'
+import { checkpointsOf, countOf, typeOfChecklist } from '../src/checklistSetup.js'
 import { SECTIONS } from '../src/pages/sections.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -84,46 +85,24 @@ users.forEach(u => {
   ;(all ? PROJECTS : PROJECTS.filter((_, i) => (i + u[0]) % 3 === 0 || i === 0)).forEach(p => userProjects.push([u[0], p.code]))
 })
 
-/* ---------- checkpoint templates (from the inspection screen) ---------- */
+/* ---------- checkpoint templates (src/checklistSetup.js — same as Checklist Setup) ---------- */
 const CPT_COLS = ['id', 'checklist_code', 'section', 'seq', 'text', 'hint', 'mandatory', 'is_signature', 'prerequisite',
-  'code', 'type_code', 'category_code', 'parent_id', 'job_ready', 'note_options', 'copy_mode', 'mand_attachment', 'mand_observation', 'mand_reason', 'mand_correction']
-const cpt = o => CPT_COLS.map(k => o[k] ?? (k.startsWith('mand') || k === 'job_ready' || k === 'is_signature' || k === 'mandatory' ? 0 : null))
+  'code', 'type_code', 'category_code', 'parent_id', 'job_ready', 'note_options', 'copy_mode', 'visibility_formula', 'edit_formula',
+  'mand_attachment', 'mand_observation', 'mand_communication', 'mand_reason', 'mand_correction',
+  'auto_buttons', 'group_adjacent', 'use_once', 'locked_to']
 const cpTemplates = []
-SECTIONS.forEach(s => s.cps.forEach((c, ci) => cpTemplates.push(cpt({
-  id: c.id, checklist_code: CHECKLISTS[0].code, section: s.t, seq: ci + 1, text: c.t, hint: c.h, mandatory: c.mand ? 1 : 0,
-  is_signature: s.sig ? 1 : 0, prerequisite: s.dep, type_code: s.sig ? 'Approval' : 'Quality',
-  job_ready: /Pre-requisites/.test(s.t) ? 1 : 0, mand_attachment: s.sig ? 1 : 0,
-  mand_observation: c.mand ? 1 : 0, mand_reason: s.sig ? 0 : 1, copy_mode: 'All except attachments',
-}))))
-/* NCR form, shaped like the FTQ360 Non-Conformance Report checklist: Header, Data, Dynamic + child, Approval types. */
+CHECKLISTS.forEach(c => {
+  let section = null
+  checkpointsOf(c.code).forEach(r => {
+    if (r.type === 'Header' && !r.parent) section = r.text
+    const m = r.mand
+    cpTemplates.push([r.id, c.code, section || 'General', r.seq, r.text, r.hint || null, m.checkpoint, r.type === 'Approval' ? 1 : 0, r.prereq || null,
+      r.code, r.type, r.cat, r.parent, r.jobReady ? 1 : 0, r.options || null, r.copyMode === 'Remove dynamically created items' ? 'Nothing' : r.copyMode,
+      r.visibility || null, r.editFormula || null, m.attachment, m.observation, m.communication, m.reason, m.correction,
+      r.autoButtons ? 1 : 0, r.groupAdjacent ? 1 : 0, r.useOnce ? 1 : 0, r.lockedTo || null])
+  })
+})
 const NCR = CHECKLISTS.find(c => c.cat === 'Nonconformance (NCR)').code
-;[
-  [9001, 'A. Report details', 'Header', 'Non-Conformance Report'],
-  [9002, 'A. Report details', 'Data', 'Non-Conformance Report No.', { mandatory: 1 }],
-  [9003, 'A. Report details', 'Data', 'Project name'],
-  [9004, 'A. Report details', 'Data', 'Party / parties involved', { note_options: 'In-house|Subcontractor' }],
-  [9005, 'A. Report details', 'Data', 'Name of entity (responsible person)'],
-  [9006, 'A. Report details', 'Data', 'Nature of non-conformance', { note_options: 'Major|Minor', mandatory: 1 }],
-  [9007, 'B. Findings', 'Dynamic Checkpoint Button', 'Non-Conformance (Formworks)'],
-  [9008, 'B. Findings', 'Quality', 'Non-conformance finding details (Formworks)', { parent_id: 9007, category_code: 'fw', mand_observation: 1, mand_attachment: 1 }],
-  [9009, 'B. Findings', 'Dynamic Checkpoint Button', 'Non-Conformance (Concrete)'],
-  [9010, 'B. Findings', 'Quality', 'Non-conformance finding details (Concrete)', { parent_id: 9009, category_code: 'cc', mand_observation: 1, mand_attachment: 1 }],
-  [9011, 'B. Findings', 'Data', 'Clause / sub-clause of non-conformance'],
-  [9012, 'B. Findings', 'Data', 'Recurring', { note_options: 'Yes|No' }],
-  [9013, 'C. Estimated rectification cost', 'Header', 'Estimated rectification cost'],
-  [9014, 'C. Estimated rectification cost', 'Half-width Data', 'Initial material wastage (PHP)'],
-  [9015, 'C. Estimated rectification cost', 'Half-width Data', 'Material cost (PHP)'],
-  [9016, 'C. Estimated rectification cost', 'Half-width Data', 'Duration of rectification (hours)'],
-  [9017, 'C. Estimated rectification cost', 'Half-width Data', 'Labor cost (PHP)'],
-  [9018, 'D. Sign-off', 'Approval', 'Issued by: (DMCI Structural QC Inspector)'],
-  [9019, 'D. Sign-off', 'Approval', 'Received by: (Subcontractor)'],
-  [9020, 'D. Sign-off', 'Approval', 'Received by: (DMCI Construction Engineer)'],
-  [9021, 'D. Sign-off', 'Approval', 'Received by: (DMCI Construction Manager)'],
-].forEach(([id, section, type, text, extra], i) => cpTemplates.push(cpt({
-  id, checklist_code: NCR, section, seq: i + 1, text, type_code: type, code: `NCR-${String(i + 1).padStart(2, '0')}`,
-  is_signature: type === 'Approval' ? 1 : 0, category_code: type === 'Approval' ? 'sig' : null,
-  mand_attachment: type === 'Approval' ? 1 : 0, copy_mode: 'Nothing', ...extra,
-})))
 
 /* ---------- FTQ360 structure: plans, locations, equipment, ITPs, access ---------- */
 const checkpointTypes = [
@@ -292,7 +271,7 @@ sql += rows('project_locations', ['id', 'project_code', 'phase_seq', 'code', 'na
 sql += rows('project_equipment', ['id', 'project_code', 'phase_seq', 'location_id', 'code', 'name'], equipment)
 sql += rows('categories', ['code', 'name', 'type', 'notes'], [...CATS.map(c => [c[1], c[0], c[2], c[3] || null]), ...extraCats])
 sql += rows('checklists', ['code', 'name', 'category_code', 'workflow_type', 'version', 'checkpoint_count', 'active', 'checklist_type', 'author', 'effective_date', 'approved_by'],
-  CHECKLISTS.map(c => [c.code, c.name, catCode(c.cat), c.flow, c.ver, c.cps, c.active ? 1 : 0, 'Standard Checklist', 'QMD Document Control', '2026-01-15', 'QMD Head']))
+  CHECKLISTS.map(c => [c.code, c.name, catCode(c.cat), c.flow, c.ver, countOf(c.code), c.active ? 1 : 0, typeOfChecklist(c), 'QMD Document Control', '2026-01-15', 'QMD Head']))
 sql += rows('checkpoint_types', ['code', 'kind', 'status_set', 'can_create_deficiency'], checkpointTypes)
 sql += rows('checkpoint_templates', CPT_COLS, cpTemplates)
 sql += rows('responsible_parties', ['code', 'name', 'org_type', 'category_code', 'email', 'active', 'notes', 'printouts_enabled'],
