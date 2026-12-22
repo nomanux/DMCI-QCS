@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import {
   PROJECTS, CATS, CHECKLISTS, PARTIES, REASONS, CORRS, PEOPLE, INS, DEFS, IRFS, SIGS, WFL, IST, LOCS,
 } from '../src/data.js'
+import { PLAN_DEF, planFor, affilFor, inspTypeFor, phasesOf, locsOf, equipOf, itpsOf } from '../src/setup.js'
 import { SECTIONS } from '../src/pages/sections.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -135,66 +136,28 @@ const checkpointTypes = [
   ...['Budget', 'Cleanliness', 'Productivity', 'Project Management', 'Quality', 'Safety', 'Schedule', 'Teamwork'].map(k => [`Score-${k}`, 'score', '1–5 stars', 0]),
 ]
 const extraCats = [['sig', 'Signatory', 'Quality', 'Signature checkpoints routed to Pending Approvals']]
-const PLAN_DEF = [
-  ['P-1', 'Structural QC Inspection Checklists', 'Structural QC Inspection', ['Concrete', 'Bored Pile', 'Line & Grade', 'Nonconformance (NCR)']],
-  ['P-3', 'Architectural QC Inspection Checklists', 'Architectural QC Inspection', ['Waterproofing', 'Architectural', 'Drywall Ceiling Works']],
-  ['P-4', 'MEPFS QC Inspection Checklists', 'MEPFS QC Inspection', ['Electrical', 'Plumbing / Sanitary']],
-  ['P-5', 'Testing & Commissioning Checklists', 'Testing & Commissioning', ['Testing & Commissioning', 'Elevator']],
-  ['P-6', 'Post-Construction Checklists', 'Post-Construction', ['Post-Construction']],
-  ['P-7', 'Site Safety Checklists', null, ['Safety']],
-]
-const plans = PLAN_DEF.map(([c, n, ph]) => [c, n, ph ? `ITP for the ${ph} phase` : 'Project-level ITP (all phases)'])
-const planFor = phase => (PLAN_DEF.find(p => p[2] === phase) || [])[0] || null
-const affil = code => code.split('-')[0] === 'QMD' || code.startsWith('TNC') ? 'QMD' : 'Construction'
-const typeFor = code => ({ QMD: 'QMD-Inspector/Auditor', CQC: 'Construction-CQC Inspector', NCR: 'Construction-CQC Inspector', TNC: 'QMD-T&C Engineer',
-  SFT: 'Construction-Safety Officers', PCG: 'Construction-PC', LNG: 'Construction-Survey' })[code.split('-')[0]]
+/* Plans, phases, locations, equipment and ITPs come from src/setup.js — the same data the
+   Project Setup screen shows. */
+const plans = PLAN_DEF.map(([c, n, ph]) => [c, n, `ITP for the ${ph} phase`])
 const planItems = []
 PLAN_DEF.forEach(([pc, , , cats]) => CHECKLISTS.filter(c => cats.includes(c.cat)).forEach((c, i) => planItems.push([
-  planItems.length + 1, pc, String((i + 1) * 10), c.code, c.cat === 'Nonconformance (NCR)' ? 1 : 3,
-  partyCode((PARTIES.find(p => p.cat === c.cat) || {}).n), affil(c.code), typeFor(c.code), null,
+  planItems.length + 1, pc, String((i + 1) * 10), c.code, 1,
+  partyCode((PARTIES.find(p => p.cat === c.cat) || {}).n), affilFor(c.code), inspTypeFor(c.code), null,
 ])))
 
-const LEVELS = ['Foundation', 'Basement', 'GF', ...Array.from({ length: 14 }, (_, i) => `${i + 2}F`), 'Roof Deck']
-const abbr = b => b.split(' ').map(w => /^\d+$/.test(w) || w.length === 1 ? w : w[0]).join('').toUpperCase()
 const locations = []
-PROJECTS.forEach(p => (LOCS[p.code] || []).forEach(b => LEVELS.forEach((lv, i) =>
-  locations.push([locations.length + 1, p.code, null, `${abbr(b)}-${lv}`, `${b} · ${lv}`, b, lv, i + 1]))))
+PROJECTS.forEach(p => locsOf(p).forEach(l => locations.push([locations.length + 1, p.code, null, l.code, l.name, l.building, l.level, l.seq])))
 const locId = (proj, name) => (locations.find(l => l[1] === proj && l[4] === name) || [])[0] || null
 
 const equipment = []
-PROJECTS.forEach(p => {
-  const tc = p.phases.indexOf('Testing & Commissioning')
-  if (tc < 0) return
-  const b = (LOCS[p.code] || [])[0]
-  ;[['GS-1', `Genset 1 (${b})`], ['ELV-1', `Elevator Car 1 (${b})`], ['ELV-2', `Elevator Car 2 (${b})`], ['FP-1', `Fire Pump 1 (${b})`]]
-    .forEach(([c, n]) => equipment.push([equipment.length + 1, p.code, tc + 1, locId(p.code, `${b} · Roof Deck`), `${p.code}-${tc + 1}-${c}`, n]))
-})
-
-const addDays = (isoDate, n) => { const d = new Date(isoDate + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 const itps = []
-const itpSeq = {}
-const nextItp = (proj, ph) => { const k = `${proj}-${ph}`; itpSeq[k] = (itpSeq[k] || 0) + 1; return `${k}-${String(itpSeq[k]).padStart(2, '0')}` }
 const insItp = {}
-INS.forEach(x => {
-  const p = PROJECTS.find(q => q.code === x.proj)
-  const ph = p.phases.indexOf(x.ph) + 1
-  const cl = CHECKLISTS[x.cl]
-  const item = planItems.find(it => it[1] === planFor(x.ph) && it[3] === cl.code)
-  const d = iso(dOff(x.d))
-  const code = nextItp(x.proj, ph)
-  insItp[x.id] = code
-  itps.push([code, x.proj, ph, item ? item[0] : null, cl.code, locId(x.proj, x.loc), null, affil(cl.code), PARTIES[x.rp].c,
-    userId(PEOPLE.qc[x.qc][0]), 1, addDays(d, -2), addDays(d, 5), item ? null : 'Added outside the ITP template'])
-})
-/* Planned but not started: the first item of each phase plan, at the first building's ground floor. */
-PROJECTS.forEach(p => p.phases.forEach((phName, i) => {
-  const pc = planFor(phName)
-  planItems.filter(it => it[1] === pc).slice(0, 2).forEach((it, k) => {
-    const b = (LOCS[p.code] || [])[0]
-    const qcIdx = { 'Construction-Safety Officers': 4, 'QMD-T&C Engineer': 3, 'QMD-Inspector/Auditor': 0 }[it[7]] ?? 1
-    itps.push([nextItp(p.code, i + 1), p.code, i + 1, it[0], it[3], locId(p.code, `${b} · GF`),
-      phName === 'Testing & Commissioning' ? (equipment.find(e => e[1] === p.code) || [])[0] || null : null,
-      it[6], it[5], userId(PEOPLE.qc[qcIdx][0]), it[4], addDays('2026-12-22', 7 * k), addDays('2026-12-22', 7 * k + 14), null])
+PROJECTS.forEach(p => phasesOf(p).forEach(ph => {
+  equipOf(p, ph).forEach(e => equipment.push([equipment.length + 1, p.code, ph.seq, locId(p.code, e.location), e.code, e.name]))
+  itpsOf(p, ph).forEach(t => {
+    const item = planItems.find(it => it[1] === ph.plan && it[3] === t.checklist)
+    itps.push([t.code, p.code, ph.seq, item ? item[0] : null, t.checklist, null, null, null, null, null, t.qty, null, null, t.notes || null, t.seq])
+    t.inspections.forEach(id => { insItp[id] = t.code })
   })
 }))
 
@@ -276,7 +239,7 @@ const irfRows = IRFS.map(r => [r.no, r.proj, r.act, r.loc, r.bal === '—' ? nul
   userId(PEOPLE.eng[r.by][0]), r.to === null ? null : userId(PEOPLE.qc[r.to][0]), iso(r.date), r.st])
 const insRows = INS.map(x => [x.id, IRFS.some(r => r.no === x.irf) ? x.irf : null, x.irf, CHECKLISTS[x.cl].code, CHECKLISTS[x.cl].ver,
   x.proj, x.ph, x.loc, x.ref, PARTIES[x.rp].c, userId(PEOPLE.eng[x.eng][0]), userId(PEOPLE.qc[x.qc][0]),
-  x.wf, x.st, x.pct, x.def, iso(dOff(x.d)), insItp[x.id], locId(x.proj, x.loc), (itps.find(t => t[0] === insItp[x.id]) || [])[12] || null])
+  x.wf, x.st, x.pct, x.def, iso(dOff(x.d)), insItp[x.id], locId(x.proj, x.loc), null])
 const insCps = []
 SECTIONS.filter(s => !s.sig).forEach(s => s.cps.forEach(c => insCps.push([
   c.id, 'QMD-3111220', c.id, c.s || null, c.obs || null, c.reason ? REASONS.indexOf(c.reason) + 1 || null : null,
@@ -322,9 +285,9 @@ sql += rows('status_ref', ['code', 'level', 'name', 'purpose'], statuses)
 sql += rows('divisions', ['name'], [...new Set(PROJECTS.map(p => p.div).concat('QMD'))].map(d => [d]))
 sql += rows('itp_plans', ['code', 'name', 'description'], plans)
 sql += rows('projects', ['code', 'name', 'division', 'location', 'active', 'ftq360_inspection_count', 'email', 'printouts_enabled', 'plan_code', 'seq', 'project_type', 'project_number', 'quality_manager'],
-  PROJECTS.map((p, i) => [p.code, p.name, p.div, p.loc, p.active ? 1 : 0, p.ins, `qc-${p.code.toLowerCase()}@example.com`, p.active ? 1 : 0, 'P-7',
+  PROJECTS.map((p, i) => [p.code, p.name, p.div, p.loc, p.active ? 1 : 0, p.ins, `qc-${p.code.toLowerCase()}@example.com`, p.active ? 1 : 0, null,
     (i + 1) * 100, 'Residential condominium', `PRJ-2026-${String(i + 1).padStart(3, '0')}`, 'Lorna Garcia']))
-sql += rows('project_phases', ['project_code', 'seq', 'name', 'code', 'plan_code'], PROJECTS.flatMap(p => p.phases.map((ph, i) => [p.code, i + 1, ph, `${p.code}-${i + 1}`, planFor(ph)])))
+sql += rows('project_phases', ['project_code', 'seq', 'name', 'code', 'plan_code'], PROJECTS.flatMap(p => phasesOf(p).map(ph => [p.code, ph.seq, ph.name, ph.code, ph.plan])))
 sql += rows('project_locations', ['id', 'project_code', 'phase_seq', 'code', 'name', 'building', 'level', 'seq'], locations)
 sql += rows('project_equipment', ['id', 'project_code', 'phase_seq', 'location_id', 'code', 'name'], equipment)
 sql += rows('categories', ['code', 'name', 'type', 'notes'], [...CATS.map(c => [c[1], c[0], c[2], c[3] || null]), ...extraCats])
@@ -348,7 +311,7 @@ sql += rows('project_parties', ['project_code', 'responsible_party_code'], projP
 sql += rows('checklist_parties', ['checklist_code', 'responsible_party_code'], clParties)
 sql += rows('checklist_users', ['checklist_code', 'user_id'], clUsers)
 sql += rows('reference_docs', ['id', 'owner_type', 'owner_key', 'kind', 'title', 'target'], refs)
-sql += rows('project_itps', ['itp_code', 'project_code', 'phase_seq', 'plan_item_id', 'checklist_code', 'location_id', 'equipment_id', 'affiliation', 'responsible_party_code', 'inspector_id', 'qty', 'start_on', 'due_on', 'notes'], itps)
+sql += rows('project_itps', ['itp_code', 'project_code', 'phase_seq', 'plan_item_id', 'checklist_code', 'location_id', 'equipment_id', 'affiliation', 'responsible_party_code', 'inspector_id', 'qty', 'start_on', 'due_on', 'notes', 'seq'], itps)
 sql += rows('inspection_requests', ['irf_no', 'project_code', 'activity', 'location', 'balance', 'category_code', 'requested_by', 'assigned_to', 'requested_on', 'status'], irfRows)
 sql += rows('inspections', ['id', 'irf_no', 'irf_ref', 'checklist_code', 'checklist_version', 'project_code', 'phase', 'location', 'location_ref', 'responsible_party_code', 'checklist_officer_id', 'inspector_id', 'routing_stage', 'status', 'progress_pct', 'deficiency_count', 'inspection_date', 'itp_code', 'location_id', 'due_date'], insRows)
 sql += rows('inspection_checkpoints', ['id', 'inspection_id', 'template_id', 'status', 'observations', 'reason_id', 'correction_code', 'corrective_notes', 'responsible_party_code', 'due_date', 'risk_factor', 'ready_for_review', 'photo_count', 'data_value'], insCps)

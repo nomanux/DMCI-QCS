@@ -51,6 +51,8 @@ Reviewed on Sage Residences (B-SGR). Add forms were opened and cancelled; nothin
 - **Locations:** levels of the tower, e.g. Foundation, Underground and Exposed Tanks, Basement Parking Level 8…1, Ground Floor Amenities, then Typical Residential Floors 2nd–40th+. They apply to all phases.
 - **ITPs:** in the live data, each phase has about **one ITP per allowed checklist**. Every filter is left as "(All)", Qty is 1 and there are no dates. For example, Sage Residences / Architectural has 85 ITPs, one per architectural checklist. So in practice DMCI uses ITPs as *"which checklists this phase may use"*, not as a dated schedule. Only some projects fill in dates (seen on the ITP Timeline).
 
+**In the QCS app:** System Admin → Project Setup follows this flow: Projects → Go to Phases → Locations / Equipment / ITPs. It has a detail panel per row, bulk Add New (one name per line), auto codes, Active toggles and Duplicate / Deactivate / Delete. The data comes from `src/setup.js`, which `database/build.mjs` also uses, so the screen and the demo database show the same codes.
+
 **Hierarchy, as FTQ360 actually stores it:** Project → Phase → (Locations are per project; Equipment and ITPs are per phase).
 
 ---
