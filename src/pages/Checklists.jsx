@@ -3,7 +3,8 @@ import { I } from '../icons.jsx'
 import { CATS, CHECKLISTS, PARTIES, PEOPLE, PROJECTS } from '../data.js'
 import { useStore } from '../store.jsx'
 import { PageHead, StPill } from '../components/ui.jsx'
-import { ActiveSwitch, Access, Field, GoTo, More, Pick, RowMenu, Toggle } from '../components/setupUi.jsx'
+import { ActiveSwitch, Access, AccessPicker, Field, GoTo, More, Pick, RowMenu, Toggle } from '../components/setupUi.jsx'
+import { checklistAccess, partyAccessRows, projectAccessRows, userAccessRows } from '../setup.js'
 import {
   CHECKLIST_TYPES, CP_TYPES, VERSIONS, catLabel, checkpointsOf, detailsOf, kindOf, statusSetOf, typeOfChecklist,
 } from '../checklistSetup.js'
@@ -253,6 +254,13 @@ export default function Checklists() {
   const [expanded, setExpanded] = useState({})
   const [peek, setPeek] = useState(null)       // { code, at:{x,y} } for the eye-icon preview
   const [peekAll, setPeekAll] = useState(false) // "Show all.." is remembered, as in FTQ360
+  const [access, setAccess] = useState({})      // edited access lists, by checklist code
+  const [picker, setPicker] = useState(null)    // { code, kind: 'projects' | 'parties' | 'users' }
+  const accessOf = c => access[c.code] || (() => {
+    const base = CHECKLISTS.find(x => x.code === c.code) || CHECKLISTS.find(x => x.code === added[`src:${c.code}`]) || c
+    const a = CHECKLISTS.includes(base) ? checklistAccess(base) : { projects: [], parties: [], users: [] }
+    return { projects: new Set(a.projects), parties: new Set(a.parties), users: new Set(a.users) }
+  })()
   const openPeek = (code, e) => {
     e.stopPropagation()
     const r = e.currentTarget.getBoundingClientRect()
@@ -452,6 +460,7 @@ export default function Checklists() {
         </div>
 
         {lvl === 'checklists' && selCl && <ChecklistPanel key={selCl.code} c={selCl} n={cpCount(selCl)} onGo={() => openCps(selCl.code)}
+          acc={accessOf(selCl)} onPick={kind => setPicker({ code: selCl.code, kind })}
           onToggle={() => setInactive(s => ({ ...s, [`cl:${selCl.code}`]: selCl.active }))} />}
         {lvl === 'checkpoints' && selCp && <CheckpointPanel key={selCp.id} r={selCp} cl={cl}
           onToggle={() => setInactive(s => ({ ...s, [`cp:${selCp.id}`]: selCp.active }))} onAddChild={() => setModal({ addTo: selCp.id })} />}
@@ -463,6 +472,22 @@ export default function Checklists() {
         nextCode={lvl === 'checklists' ? nextCl : nextCp(modal.addTo ? cps.find(r => r.id === modal.addTo) : null)} />}
       {modal === 'copy' && <CopyModal lvl={lvl} current={cl && cl.code} onClose={() => setModal(null)} onCopy={copy} />}
       {modal === 'preview' && <Preview c={cl} rows={cps} onClose={() => setModal(null)} />}
+      {picker && (() => {
+        const c = allCl.find(x => x.code === picker.code)
+        const cfg = {
+          projects: ['Projects > Phases filter', 'Project', projectAccessRows()],
+          parties: ['Resp. Parties filter', 'Responsible Party', partyAccessRows()],
+          users: ['Inspectors filter', 'Inspector', userAccessRows()],
+        }[picker.kind]
+        return <AccessPicker title={cfg[0]} column={cfg[1]} rows={cfg[2]} selected={accessOf(c)[picker.kind]}
+          onClose={() => setPicker(null)}
+          onSave={(sel, n) => {
+            setAccess(a => ({ ...a, [c.code]: { ...accessOf(c), [picker.kind]: sel } }))
+            setPicker(null)
+            const noun = { projects: ['project', 'projects'], parties: ['responsible party', 'responsible parties'], users: ['inspector', 'inspectors'] }[picker.kind]
+            toast(`${c.code}: access saved for ${n} ${noun[n === 1 ? 0 : 1]}`)
+          }} />
+      })()}
       {peek && <QuickPreview c={allCl.find(x => x.code === peek.code)} rows={cpsOf(peek.code)} at={peek.at}
         all={peekAll} setAll={setPeekAll} onClose={() => setPeek(null)} />}
     </>
@@ -471,7 +496,7 @@ export default function Checklists() {
 
 /* ---------- detail panels ---------- */
 
-function ChecklistPanel({ c, n, onGo, onToggle }) {
+function ChecklistPanel({ c, n, onGo, onToggle, acc, onPick }) {
   const d = detailsOf(c)
   const catCode = (CATS.find(x => x[0] === c.cat) || [])[1]
   return (
@@ -488,9 +513,10 @@ function ChecklistPanel({ c, n, onGo, onToggle }) {
           <Pick label="Type" v={c.type || d.type} opts={CHECKLIST_TYPES} />
           <Pick label="Category" v={catLabel(catCode)} opts={CAT_OPTS} />
         </div>
-        <Access title="Checklists Access" rows={[['Projects', PROJECTS.filter(p => p.active).length, PROJECTS.length],
-          ['Resp. Parties', PARTIES.filter(p => p.cat === c.cat || p.org === 'Company Department').length, PARTIES.length],
-          ['Inspectors', PEOPLE.qc.length + PEOPLE.eng.length, ALL_USERS]]} />
+        <Access title="Checklists Access" rows={[
+          ['Projects', new Set([...acc.projects].map(k => k.split(':')[0])).size, PROJECTS.length, () => onPick('projects')],
+          ['Resp. Parties', acc.parties.size, PARTIES.length, () => onPick('parties')],
+          ['Inspectors', acc.users.size, ALL_USERS, () => onPick('users')]]} />
         <div className="f"><label>References</label><button className="lnk" style={{ padding: 0 }}>{I('plus', 'sm')} Add reference (file, link or note)</button></div>
         <More>
           <div className="g2e"><Field label="Sequence" v={String(d.sequence)} /><Field label="Version" v={d.version} /></div>

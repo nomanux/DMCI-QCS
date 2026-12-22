@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import {
   PROJECTS, CATS, CHECKLISTS, PARTIES, REASONS, CORRS, PEOPLE, INS, DEFS, IRFS, SIGS, WFL, IST, LOCS,
 } from '../src/data.js'
-import { PLAN_DEF, planFor, affilFor, inspTypeFor, phasesOf, locsOf, equipOf, itpsOf } from '../src/setup.js'
+import { PLAN_DEF, planFor, affilFor, inspTypeFor, phasesOf, locsOf, equipOf, itpsOf, checklistAccess, projectAccess } from '../src/setup.js'
 import { checkpointsOf, countOf, typeOfChecklist } from '../src/checklistSetup.js'
 import { SECTIONS } from '../src/pages/sections.js'
 
@@ -140,10 +140,12 @@ PROJECTS.forEach(p => phasesOf(p).forEach(ph => {
   })
 }))
 
-const projChecklists = PROJECTS.flatMap(p => CHECKLISTS.filter(c => c.active).map(c => [p.code, c.code]))
-const projParties = PROJECTS.flatMap(p => PARTIES.filter(r => !/^(SGR|ALD)-/.test(r.c) || r.c.startsWith(p.code + '-')).map(r => [p.code, r.c]))
-const clParties = CHECKLISTS.flatMap(c => PARTIES.filter(r => r.cat === c.cat || r.org === 'Company Department').map(r => [c.code, r.c]))
-const clUsers = CHECKLISTS.flatMap(c => users.filter(u => u[6] === 1).map(u => [c.code, u[0]]))
+/* Access lists come from src/setup.js (checklistAccess / projectAccess), same as the setup screens. */
+const projChecklists = []
+CHECKLISTS.forEach(c => [...new Set(checklistAccess(c).projects.map(k => k.split(':')[0]))].forEach(pc => projChecklists.push([pc, c.code])))
+const projParties = PROJECTS.flatMap(p => projectAccess(p).parties.map(r => [p.code, r]))
+const clParties = CHECKLISTS.flatMap(c => checklistAccess(c).parties.map(r => [c.code, r]))
+const clUsers = CHECKLISTS.flatMap(c => checklistAccess(c).users.map(n => [c.code, userId(n)]).filter(r => r[1]))
 const refs = [
   ['checklist', CHECKLISTS[0].code, 'File', 'Waterproofing method statement (rev 2).pdf', 'files/ms-waterproofing-r2.pdf'],
   ['checklist', NCR, 'Note', 'Attach at least one photo per finding; cost fields in PHP', null],

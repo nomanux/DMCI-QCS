@@ -153,6 +153,11 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
   - Clicking elsewhere closes it.
   - The same eye appears next to the title on the checkpoint list.
 - **Panel:** Go to Checkpoints, row menu, Active, Title, Code, Type, Category, Checklists Access (Projects / Resp. Parties / Inspectors), References, Additional Details.
+- **Access links ("Some (63 of 123)"):** each opens a filter list with a search box, a select-all checkbox, "N selected", and Cancel / Continue.
+  - **Projects > Phases filter:** each project expands to its phases, and access is given per phase. A project with only some phases ticked shows "–". The count shows how many projects have at least one phase ticked. → `project_checklists` (per project in the demo DB; ⚠ FTQ360 stores it per phase).
+  - **Resp. Parties filter:** a flat list showing each party's name (code) and org type. → `checklist_parties`
+  - **Inspectors filter:** a flat list of users (not opened, because it lists real people). → `checklist_users`
+  - Project Setup has the same filters for its Checklists, Resp. Parties and Inspectors.
 
 **In the QCS app:** System Admin → Checklist Setup follows this flow (Checklists → Checkpoints).
 - It has the same panels, Add New in bulk, Browse Library and Add from Checklist.

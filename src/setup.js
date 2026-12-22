@@ -75,3 +75,47 @@ export const itpsOf = (p, ph) => {
 export const projByCode = code => PROJECTS.find(p => p.code === code)
 export const partyName = code => (PARTIES.find(x => x.c === code) || {}).n
 export const INSPECTORS = PEOPLE.qc.map(p => p[0])
+
+/* ---------- access lists (FTQ360 "Access to …" filters) ---------- */
+
+/** Rows for the "Projects > Phases filter": each project with its phases as children. */
+export const projectAccessRows = () => PROJECTS.map(p => ({
+  key: p.code, label: `${p.name} (${p.code})`, sub: p.div + (p.active ? '' : ' · inactive'),
+  children: phasesOf(p).map(ph => ({ key: `${p.code}:${ph.seq}`, label: `${ph.name} (${ph.code})`, sub: ph.plan ? planLabel(ph.plan) : 'No ITP template' })),
+}))
+export const partyAccessRows = () => PARTIES.map(p => ({ key: p.c, label: `${p.n} (${p.c})`, sub: p.org + (p.on ? '' : ' · inactive') }))
+export const ALL_PEOPLE = [...PEOPLE.eng, ...PEOPLE.qc, ...PEOPLE.sup, ...PEOPLE.appr]
+export const userAccessRows = () => ALL_PEOPLE.map(p => ({ key: p[0], label: p[0], sub: p[2] }))
+export const checklistAccessRows = () => CHECKLISTS.map(c => ({ key: c.code, label: `${c.name} (${c.code})`, sub: c.cat + (c.active ? '' : ' · inactive') }))
+
+/**
+ * Default access of a checklist, as DMCI sets it up in FTQ360:
+ * phases whose ITP template covers the checklist's category (Safety: every phase), parties of the
+ * same category plus company departments, and every inspector / checklist officer.
+ */
+export function checklistAccess(c) {
+  const projects = []
+  PROJECTS.forEach(p => phasesOf(p).forEach(ph => {
+    const cats = (PLAN_DEF.find(x => x[0] === ph.plan) || [])[3] || []
+    if (c.cat === 'Safety' || cats.includes(c.cat)) projects.push(`${p.code}:${ph.seq}`)
+  }))
+  // Phases where this checklist was already used keep access, even outside the template.
+  INS.filter(x => CHECKLISTS[x.cl] === c).forEach(x => {
+    const k = `${x.proj}:${projByCode(x.proj).phases.indexOf(x.ph) + 1}`
+    if (!projects.includes(k)) projects.push(k)
+  })
+  return {
+    projects,
+    parties: PARTIES.filter(p => p.cat === c.cat || p.org === 'Company Department').map(p => p.c),
+    users: [...PEOPLE.eng, ...PEOPLE.qc].map(p => p[0]),
+  }
+}
+
+/** Default access of a project: active checklists, its own parties plus shared ones, a few inspectors. */
+export function projectAccess(p) {
+  return {
+    checklists: CHECKLISTS.filter(c => c.active).map(c => c.code),
+    parties: PARTIES.filter(r => !/^(SGR|ALD)-/.test(r.c) || r.c.startsWith(p.code + '-')).map(r => r.c),
+    users: ALL_PEOPLE.filter((_, i) => (i + p.code.length) % 3 !== 0).map(x => x[0]),
+  }
+}

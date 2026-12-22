@@ -3,9 +3,10 @@ import { I } from '../icons.jsx'
 import { CHECKLISTS, PARTIES, PEOPLE, PROJECTS } from '../data.js'
 import { go, useStore } from '../store.jsx'
 import { PageHead } from '../components/ui.jsx'
-import { ActiveSwitch, Access, Field, GoTo, More, Pick, RowMenu } from '../components/setupUi.jsx'
+import { ActiveSwitch, Access, AccessPicker, Field, GoTo, More, Pick, RowMenu } from '../components/setupUi.jsx'
 import {
   PLAN_DEF, planLabel, phasesOf, locsOf, equipOf, itpsOf, INSPECTORS, inspTypeFor,
+  ALL_PEOPLE, checklistAccessRows, partyAccessRows, projectAccess, userAccessRows,
 } from '../setup.js'
 
 /*
@@ -23,6 +24,7 @@ const LEVEL = {
   itps:      { one: 'ITP',       many: 'ITPs',      max: 50 },
 }
 const DIVISIONS = ['Construction', 'QMD']
+const NOUN = { checklists: ['checklist', 'checklists'], parties: ['responsible party', 'responsible parties'], users: ['inspector', 'inspectors'] }
 const ALL = v => v || '(All)'
 const low = L => L.many === 'ITPs' ? 'ITPs' : L.many.toLowerCase()
 
@@ -99,6 +101,17 @@ export default function Projects() {
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState({})   // rows created in this session, by list key
   const [inactive, setInactive] = useState({})  // toggled Active flags, by row key
+  const [access, setAccess] = useState({})      // edited access lists, by project or project:phase
+  const [picker, setPicker] = useState(null)    // { key, kind: 'checklists' | 'parties' | 'users', name }
+  /** Access of a project (key "SGR") or a phase (key "SGR:2"); a phase starts from its ITP checklists. */
+  const accessOf = (p, ph) => {
+    const key = ph ? `${p.code}:${ph.seq}` : p.code
+    if (access[key]) return access[key]
+    const a = projectAccess(p)
+    if (ph) a.checklists = [...new Set(itpsOf(p, ph).map(t => t.checklist))]
+    return { checklists: new Set(a.checklists), parties: new Set(a.parties), users: new Set(a.users) }
+  }
+  const pickAccess = (p, ph, kind) => setPicker({ key: ph ? `${p.code}:${ph.seq}` : p.code, p, ph, kind })
 
   const proj = [...PROJECTS, ...(added.projects || [])].find(p => p.code === projCode)
   const phases = proj ? [...phasesOf(proj), ...(added[`phases:${projCode}`] || [])] : []
@@ -236,10 +249,24 @@ export default function Projects() {
         </div>
 
         {row ? <Panel key={`${listKey}:${row.code}`} lvl={lvl} r={row} proj={proj} phase={phase} phases={phases}
-          onToggle={() => toggle(row)} open={open} set={set} toast={toast} />
+          onToggle={() => toggle(row)} open={open} set={set} toast={toast} accessOf={accessOf} pickAccess={pickAccess} />
           : <div className="card"><div className="cb sub" style={{ textAlign: 'center', padding: 40 }}>No {L.one} selected. Pick a row to see its details.</div></div>}
       </div>
 
+      {picker && (() => {
+        const cfg = {
+          checklists: ['Checklists filter', 'Checklist', checklistAccessRows()],
+          parties: ['Resp. Parties filter', 'Responsible Party', partyAccessRows()],
+          users: ['Inspectors filter', 'Inspector', userAccessRows()],
+        }[picker.kind]
+        return <AccessPicker title={cfg[0]} column={cfg[1]} rows={cfg[2]} selected={accessOf(picker.p, picker.ph)[picker.kind]}
+          onClose={() => setPicker(null)}
+          onSave={(sel, n) => {
+            setAccess(a => ({ ...a, [picker.key]: { ...accessOf(picker.p, picker.ph), [picker.kind]: sel } }))
+            setPicker(null)
+            toast(`${picker.ph ? picker.ph.code : picker.p.code}: access saved for ${n} ${NOUN[picker.kind][n === 1 ? 0 : 1]}`)
+          }} />
+      })()}
       {adding && <AddModal lvl={lvl} nextCode={nextCode} phases={phases} plan={phase && phase.plan}
         onClose={() => setAdding(false)} onCreate={create} />}
     </>
@@ -248,7 +275,7 @@ export default function Projects() {
 
 /* ---------- detail panels ---------- */
 
-function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast }) {
+function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast, accessOf, pickAccess }) {
   const users = [...PEOPLE.eng, ...PEOPLE.qc, ...PEOPLE.sup, ...PEOPLE.appr].map(p => p[0])
   const head = (goto, opts) => (
     <div className="ch" style={{ gap: 8 }}>
@@ -268,9 +295,10 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast }) {
         <label className="chk"><span className={`switch ${r.active ? 'on' : ''}`} /> Activate access for automated Print Outs</label>
         <Field label="Email" v={`${r.code.toLowerCase()}_construction@example.com`} />
         <Pick label="Plan (project-level ITP template)" v="(None)" opts={['(None)', ...PLAN_DEF.map(p => `${p[1]} (${p[0]})`)]} />
-        <Access title="Projects Access" rows={[['Checklists', CHECKLISTS.filter(c => c.active).length, CHECKLISTS.length],
-          ['Resp. Parties', PARTIES.filter(p => !/^(SGR|ALD)-/.test(p.c) || p.c.startsWith(r.code)).length, PARTIES.length],
-          ['Inspectors', 4 + (r.code.length % 3), PEOPLE.qc.length + PEOPLE.eng.length]]} />
+        {(() => { const acc = accessOf(r); return (
+          <Access title="Projects Access" rows={[['Checklists', acc.checklists.size, CHECKLISTS.length, () => pickAccess(r, null, 'checklists')],
+            ['Resp. Parties', acc.parties.size, PARTIES.length, () => pickAccess(r, null, 'parties')],
+            ['Inspectors', acc.users.size, ALL_PEOPLE.length, () => pickAccess(r, null, 'users')]]} />) })()}
         <div className="f"><label>References</label><button className="lnk" style={{ padding: 0 }} onClick={() => toast('Add a file, link or note')}>{I('plus', 'sm')} Add reference</button></div>
         <More>
           <Field label="Sequence" v={String((PROJECTS.findIndex(p => p.code === r.code) + 1 || PROJECTS.length + 1) * 100)} />
@@ -323,7 +351,10 @@ function Panel({ lvl, r, proj, phase, phases, onToggle, open, set, toast }) {
             </select>
             <p className="sub" style={{ marginTop: 6 }}>{itps.length} ITPs · {itps.filter(t => t.inspections.length).length} with inspections</p>
           </div>
-          <Access title="Phases Access" rows={[['Checklists', itps.length, CHECKLISTS.length], ['Resp. Parties', 3, PARTIES.length], ['Inspectors', 4, PEOPLE.qc.length + PEOPLE.eng.length]]} />
+          {(() => { const acc = accessOf(proj, r); return (
+            <Access title="Phases Access" rows={[['Checklists', acc.checklists.size, CHECKLISTS.length, () => pickAccess(proj, r, 'checklists')],
+              ['Resp. Parties', acc.parties.size, PARTIES.length, () => pickAccess(proj, r, 'parties')],
+              ['Inspectors', acc.users.size, ALL_PEOPLE.length, () => pickAccess(proj, r, 'users')]]} />) })()}
           <div className="f"><label>References</label><button className="lnk" style={{ padding: 0 }} onClick={() => toast('Add a file, link or note')}>{I('plus', 'sm')} Add reference</button></div>
           <More>
             <Field label="Sequence" v={String(r.seq)} />
