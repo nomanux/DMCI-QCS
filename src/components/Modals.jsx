@@ -164,6 +164,13 @@ export default function Modals() {
     </MWrap>
   )
 
+  if (m === 'delinsp') return (
+    <MWrap title="Delete inspection"
+      foot={<>{Cancel}<Done label={<>{I('trash', 'sm')} Delete</>} msg="Inspection deleted" cls="dan" /></>}>
+      <p style={{ fontSize: 14, lineHeight: 1.5 }}>Delete this inspection? Its checkpoints, photos and signatures are removed with it.</p>
+    </MWrap>
+  )
+
   if (m === 'archive') return (
     <MWrap title="Archive inspection"
       foot={<>{Cancel}<Done label={<>{I('arch', 'sm')} Archive</>} msg="Inspection archived (can be restored)" cls="dan" /></>}>

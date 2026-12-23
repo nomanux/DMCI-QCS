@@ -93,7 +93,8 @@ function AccountMenu() {
 /** App frame: top menu bar and the scrolling main area. */
 export default function Shell({ page, children }) {
   const { S, set, toast, modal } = useStore()
-  const crumbs = TITLES[page] || [page]
+  const arg = decodeURIComponent(window.location.hash.split('/')[2] || '')
+  const crumbs = page === 'inspection' && arg ? ['Inspections', arg] : TITLES[page] || [page]
   const mainRef = useRef(null)
 
   // Close the notification panel and any open checkpoint menu on an outside click.
