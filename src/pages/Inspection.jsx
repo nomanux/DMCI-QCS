@@ -420,17 +420,6 @@ export default function Inspection({ id }) {
               <button className="fi-ib" title="Refresh from server" onClick={() => toast('Refreshed from server')}>{I('sync', 'sm')}</button>
             </div>
           </div>
-            <div className="fi-dock">
-              {mandLeft
-                ? <button className="fi-mand" onClick={() => set({ fst: 'Unanswered' })}>{I('alert', 'sm')} {mandLeft} mandatory unanswered <u>Show</u></button>
-                : <span className="fi-mand ok">{I('check', 'sm')} All mandatory answered</span>}
-              <span className={`fi-sync ${S.online ? '' : 'off'}`}><i />{S.online ? 'Synced to server' : 'Saved on device'}</span>
-              <span className="sp" />
-              <button className="btn fi-del" onClick={() => modal('delinsp')}>{I('trash', 'sm')} Delete</button>
-              <span className="fi-vr" />
-              <button className="btn sec" onClick={() => modal('pdf')}>{I('mail', 'sm')} Email</button>
-              <button className="btn pri" onClick={() => modal('pdf')}>{I('dl', 'sm')} Get PDF</button>
-            </div>
         </div>
 
         <aside className="fi-side">
@@ -491,6 +480,23 @@ export default function Inspection({ id }) {
         </aside>
       </div>
 
+      <div className="fi-bar2">
+        <div className="fi-bar2-in">
+          <div className="fi-bar2-l">
+            <button className="fi-b2 del" onClick={() => modal('delinsp')}>{I('trash', 'sm')} Delete</button>
+            <button className="fi-b2" onClick={() => modal('pdf')}>{I('mail', 'sm')} Email</button>
+            <button className="fi-b2" onClick={() => modal('pdf')}>{I('dl', 'sm')} Get PDF</button>
+          </div>
+          <div className="fi-bar2-c">
+            {mandLeft
+              ? <button className="fi-m2" onClick={() => set({ fst: 'Unanswered' })}>{I('alert', 'sm')} Mandatory ({mandLeft})</button>
+              : <span className="fi-m2 ok">{I('check', 'sm')} Mandatory done</span>}
+          </div>
+          <div className="fi-bar2-r">
+            <span className={`fi-s2 ${S.online ? '' : 'off'}`}><i />{S.online ? 'Synced to server' : 'Saved on device'}</span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
