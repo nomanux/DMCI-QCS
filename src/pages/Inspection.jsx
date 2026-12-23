@@ -345,25 +345,44 @@ export default function Inspection({ id }) {
                 : <button className="fi-ib" title="Search checkpoints" onClick={() => setFindOpen(true)}>{I('search', 'sm')}</button>}
             </div>
           </div>
-          <div className="fi-bar" onClick={() => set({ hdr: !S.hdr })}>
-            {I(S.hdr ? 'down' : 'right')}
-            <h2>{cl.name} <span className="fi-code">({cl.code})</span></h2>
-            <span className="fi-insp">Inspection <b>{ins.id}</b></span>
-            <span className="sp" />
-            <span className="fi-pills" onClick={e => e.stopPropagation()}><IsPill s={ins.st} /><WfPill w={ins.wf} /></span>
-          </div>
-
-          {S.hdr && (
-            <div className="hgrid fi-hgrid" onClick={e => e.stopPropagation()}>
-              <span>Project</span><b>{proj(ins.proj).name} ({ins.proj})</b>
-              <span>Phase</span><b>{ins.ph}</b>
-              <span>Responsible Party</span><b>{PARTIES[ins.rp]?.n}</b>
-              <span>Location</span><Select className="in"><option>{ins.loc}</option></Select>
-              <span>Location/Ref#</span><input className="in" defaultValue={ins.ref} />
-              <span>Status</span><Select className="in" value={ins.st}>{IST.map(s => <option key={s}>{s}</option>)}</Select>
-              <span>Notes</span><input className="in" placeholder="Inspection notes" />
+          <div className="ihead2 fi-head">
+            <div className="fi-bar" onClick={() => set({ hdr: !S.hdr })}>
+              {I(S.hdr ? 'down' : 'right')}
+              <h2>{cl.name} <span className="fi-code">({cl.code})</span></h2>
+              <span className="fi-insp">Inspection <b>{ins.id}</b></span>
+              <span className="sp" />
+              <span className="fi-pills" onClick={e => e.stopPropagation()}><IsPill s={ins.st} /><WfPill w={ins.wf} /></span>
             </div>
-          )}
+            {S.hdr && (
+              <>
+                <div className="hgrid" onClick={e => e.stopPropagation()}>
+                  <span>Project</span><b>{proj(ins.proj).name} ({ins.proj})</b>
+                  <span>Phase</span><b>{ins.ph}</b>
+                  <span>ITP</span><Select className="in"><option>{isSample ? '[P-3-1] Architectural – Pre-waterproofing (Non-Unit Areas)' : `${ins.ph} – ${cl.name}`}</option></Select>
+                  <span>Responsible Party</span><b>{PARTIES[ins.rp]?.n}</b>
+                  <span>Location</span><Select className="in"><option>{ins.loc}</option></Select>
+                  <span>Location/Ref#</span><input className="in" defaultValue={ins.ref} />
+                  <span>Status</span>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <Select className="in" disabled={!S.ovr} value={S.ovr && S.ovrVal ? S.ovrVal : ins.st} onChange={e => set({ ovrVal: e.target.value })}>
+                      {IST.map(o => <option key={o}>{o}</option>)}
+                    </Select>
+                    <label className="chk" style={{ whiteSpace: 'nowrap' }}>
+                      <input type="checkbox" checked={S.ovr} onChange={e => set({ ovr: e.target.checked, ovrVal: '' })} /> Override
+                    </label>
+                  </div>
+                  <span>Due Date</span><input className="in" defaultValue={dOff(ins.d - 1)} />
+                  <span>Notes</span><input className="in" placeholder="Inspection notes" />
+                  <span />
+                  <span className="sub">Inspection {ins.id} created on {dOff(ins.d)} · Status is calculated from checkpoints unless overridden</span>
+                </div>
+                <div className="cabar">
+                  <span>Corrective Actions {openN ? <b className="pill red" style={{ marginLeft: 6 }}>{openN} open</b> : <b className="pill green" style={{ marginLeft: 6 }}>none open</b>}</span>
+                  <button className="lnk" onClick={() => modal('ca')}>{I('plus', 'sm')} Add New</button>
+                </div>
+              </>
+            )}
+          </div>
 
           <div className="fi-card fi-progress">
             <div className="prog">
