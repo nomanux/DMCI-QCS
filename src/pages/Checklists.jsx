@@ -171,7 +171,7 @@ function QuickPreview({ c, rows, at, all, setAll, onClose }) {
   return (
     <div ref={ref} role="dialog" aria-label={`Preview of ${c.name}`}
       style={{ position: 'fixed', left, ...place, width: W, maxWidth: 'calc(100vw - 24px)', zIndex: 60, background: '#fff', border: '1px solid var(--g200)',
-        borderRadius: 10, boxShadow: '0 16px 40px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
+        borderRadius: 8, boxShadow: '0 16px 40px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '12px 16px 8px', fontWeight: 600, fontSize: 14 }}>{c.name} ({c.code})</div>
       <div style={{ overflow: 'auto', padding: '0 16px', fontSize: 12 }}>
         {shown.map(r => {

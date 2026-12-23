@@ -1,36 +1,37 @@
-import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  GridViewIcon, File01Icon, Task01Icon, CheckmarkCircle02Icon, Tick02Icon, Alert02Icon, ChartColumnIcon, AnalyticsUpIcon,
-  PrinterIcon, Layers01Icon, LeftToRightListBulletIcon, Building03Icon, UserGroupIcon, Settings01Icon, RefreshIcon,
-  Notification03Icon, Menu01Icon, ArrowRight01Icon, ArrowDown01Icon, ArrowLeft01Icon, ArrowUp01Icon, Search01Icon,
-  FilterHorizontalIcon, Add01Icon, ViewIcon, SentIcon, Cancel01Icon, Camera01Icon, Attachment01Icon, PencilEdit01Icon,
-  Copy01Icon, Download01Icon, Mail01Icon, Archive02Icon, SquareLock02Icon, Clock01Icon, WifiDisconnected01Icon, Wifi01Icon,
-  RotateLeft01Icon, UserIcon, Shield01Icon, UserIdVerificationIcon, ArrowRight02Icon, ArrowDataTransferHorizontalIcon,
-  DragDropVerticalIcon, Edit02Icon, MoreHorizontalIcon, WorkHistoryIcon, Flag02Icon, Location01Icon, ClipboardPasteIcon,
-  Message01Icon, SignatureIcon, GitMergeIcon, ArrowUpDownIcon, Logout01Icon, Delete02Icon,
-  StarIcon, Table01Icon, FilterRemoveIcon, SortingAZ01Icon, Download04Icon,
-} from '@hugeicons/core-free-icons'
+  Grid01, File02, ClipboardCheck, CheckCircle, Check, AlertTriangle, BarChart01, TrendUp01,
+  Printer, LayersThree01, List, Building02, Users01, Settings01, RefreshCw05, UploadCloud02,
+  Bell01, Menu01, ChevronRight, ChevronDown, ChevronLeft, ChevronUp, SearchLg, FilterLines,
+  Plus, Eye, Send01, XClose, Camera01, Paperclip, Pencil01, Copy01, Download01, Mail01,
+  Archive, Lock01, Clock, WifiOff, Wifi, ReverseLeft, User01, Shield01, UserCheck01,
+  ArrowUpRight, SwitchHorizontal01, DotsGrid, Edit02, DotsHorizontal, ClockRewind, Flag02,
+  MarkerPin01, Clipboard, MessageTextSquare01, PenTool02, GitMerge, ChevronSelectorVertical,
+  LogOut01, Trash01, Star01, Table, LayoutAlt01, FilterFunnel02, SwitchVertical01, Download04,
+} from '@untitledui/icons'
 
-/** The app's icon names mapped to Hugeicons (free, stroke rounded). */
+/**
+ * The app's icon names mapped to Untitled UI Icons — the same design system the
+ * colour and radius tokens come from, so the stroke style matches the Figma file.
+ */
 export const ICONS = {
-  grid: GridViewIcon, file: File01Icon, clip: Task01Icon, check: CheckmarkCircle02Icon, ok: Tick02Icon, alert: Alert02Icon,
-  chart: ChartColumnIcon, trend: AnalyticsUpIcon, print: PrinterIcon, layers: Layers01Icon, list: LeftToRightListBulletIcon,
-  build: Building03Icon, users: UserGroupIcon, cog: Settings01Icon, sync: RefreshIcon, bell: Notification03Icon,
-  menu: Menu01Icon, right: ArrowRight01Icon, down: ArrowDown01Icon, left: ArrowLeft01Icon, up2: ArrowUp01Icon,
-  search: Search01Icon, filter: FilterHorizontalIcon, plus: Add01Icon, eye: ViewIcon, send: SentIcon, x: Cancel01Icon,
-  cam: Camera01Icon, pin: Attachment01Icon, pen: PencilEdit01Icon, copy: Copy01Icon, dl: Download01Icon, mail: Mail01Icon,
-  arch: Archive02Icon, lock: SquareLock02Icon, clock: Clock01Icon, wifioff: WifiDisconnected01Icon, wifi: Wifi01Icon,
-  reset: RotateLeft01Icon, user: UserIcon, shield: Shield01Icon, idc: UserIdVerificationIcon, arrow: ArrowRight02Icon,
-  swap: ArrowDataTransferHorizontalIcon, grip: DragDropVerticalIcon, edit: Edit02Icon, dots: MoreHorizontalIcon,
-  hist: WorkHistoryIcon, flag: Flag02Icon, gps: Location01Icon, paste: ClipboardPasteIcon, msg: Message01Icon,
-  sig: SignatureIcon, merge: GitMergeIcon, selector: ArrowUpDownIcon, logout: Logout01Icon, trash: Delete02Icon,
-  star: StarIcon, table: Table01Icon, unfilter: FilterRemoveIcon, az: SortingAZ01Icon, dl2: Download04Icon,
+  grid: Grid01, file: File02, clip: ClipboardCheck, check: CheckCircle, ok: Check, alert: AlertTriangle,
+  chart: BarChart01, trend: TrendUp01, print: Printer, layers: LayersThree01, list: List,
+  build: Building02, users: Users01, cog: Settings01, sync: RefreshCw05, cloudsync: UploadCloud02,
+  bell: Bell01, menu: Menu01, right: ChevronRight, down: ChevronDown, left: ChevronLeft, up2: ChevronUp,
+  search: SearchLg, filter: FilterLines, plus: Plus, eye: Eye, send: Send01, x: XClose,
+  cam: Camera01, pin: Paperclip, pen: Pencil01, copy: Copy01, dl: Download01, mail: Mail01,
+  arch: Archive, lock: Lock01, clock: Clock, wifioff: WifiOff, wifi: Wifi,
+  reset: ReverseLeft, user: User01, shield: Shield01, idc: UserCheck01, arrow: ArrowUpRight,
+  swap: SwitchHorizontal01, grip: DotsGrid, edit: Edit02, dots: DotsHorizontal,
+  hist: ClockRewind, flag: Flag02, gps: MarkerPin01, paste: Clipboard, msg: MessageTextSquare01,
+  sig: PenTool02, merge: GitMerge, selector: ChevronSelectorVertical, logout: LogOut01, trash: Trash01,
+  star: Star01, table: Table, panels: LayoutAlt01, unfilter: FilterFunnel02, az: SwitchVertical01, dl2: Download04,
 }
 
 export function Icon({ name, cls = '' }) {
-  const icon = ICONS[name]
-  if (!icon) return <svg className={`i ${cls}`.trim()} viewBox="0 0 24 24" />
-  return <HugeiconsIcon icon={icon} size={24} strokeWidth={1.6} className={`i ${cls}`.trim()} />
+  const Glyph = ICONS[name]
+  if (!Glyph) return <svg className={`i ${cls}`.trim()} viewBox="0 0 24 24" />
+  return <Glyph className={`i ${cls}`.trim()} strokeWidth={1.8} />
 }
 
 /** Shorthand used the same way as the prototype's `I(name, cls)`. */

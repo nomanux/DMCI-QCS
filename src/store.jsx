@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 /** Initial UI state — the same shape as the original prototype's `S` object. */
 const INITIAL = {
+  devQ: [], syncing: false, lastSync: Date.now() - 2 * 60000,
   side: false, mopen: false, online: true, notif: false, filters: true, dashTab: 'ins',
   adminSel: 3, clTab: 'cp', modal: null, toast: null, cps: {}, userSel: 1,
   partySel: 0, hdr: false, ovr: false, ovrVal: '', menu: null, fst: 'All',

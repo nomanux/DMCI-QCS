@@ -6,7 +6,8 @@ import { FIn, FSel, FilterCard, IsPill, Pag, PageHead, Seg, WfPill } from '../co
 export default function Inspections() {
   const { S, modal, toast } = useStore()
   const mine = byAccess(INS, usePersona())
-  const rows = S.insTab === 'recent' ? mine : mine.slice(0, 12)
+  const devQ = S.devQ || []
+  const rows = S.insTab === 'device' ? mine.filter(r => devQ.includes(r.id)) : S.insTab === 'recent' ? mine : mine.slice(0, 12)
 
   return (
     <>
@@ -20,7 +21,7 @@ export default function Inspections() {
       </PageHead>
 
       <div style={{ marginBottom: 14 }}>
-        <Seg k="insTab" opts={[['recent', 'List Recent (1,000)'], ['all', 'List All']]} />
+        <Seg k="insTab" opts={[['recent', 'List Recent (1,000)'], ['all', 'List All'], ['device', `Saved to Device (${devQ.length})`]]} />
       </div>
 
       <FilterCard>
@@ -61,7 +62,7 @@ export default function Inspections() {
                   <td>{i.ph}</td><td>{i.loc}</td><td>{i.ref}</td>
                   <td style={{ minWidth: 100 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <div style={{ flex: 1, height: 6, background: 'var(--g100)', borderRadius: 9, overflow: 'hidden' }}>
+                      <div style={{ flex: 1, height: 6, background: 'var(--g100)', borderRadius: 8, overflow: 'hidden' }}>
                         <i style={{ display: 'block', height: '100%', width: `${i.pct}%`, background: i.wf === 'Aborted' ? 'var(--er500)' : 'var(--p500)' }} />
                       </div>
                       <span className="sub">{i.pct}%</span>

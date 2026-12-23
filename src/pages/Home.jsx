@@ -45,7 +45,9 @@ const HELP = [
   ['Tutorial', 'Set up a responsible party (part 1)'], ['Tutorial', 'How to run reports online'],
 ]
 
-const FOCUS_OPTS = [['', 'All Projects'], ...PROJECTS.map(p => [p.code, `${p.div || 'Construction'} - ${p.name}`])]
+/* As in FTQ360: "Division - Project (Code)", only the projects this user can access. */
+const focusOpts = p => [['', 'All Projects'], ...PROJECTS.filter(x => !p.projs || p.projs.includes(x.code))
+  .map(x => [x.code, `${x.div || 'Construction'} - ${x.name} (${x.code})`])]
 
 function Table({ cols, rows, empty = 'No items are available.' }) {
   if (!rows.length) return <p className="hp-empty">{empty}</p>
@@ -136,8 +138,10 @@ const LINKS = {
   insByInsp: ['dashboard', { dashTab: 'ins' }],
 }
 
-function ManagePanels({ cur, onSave, onClose }) {
-  const [sel, setSel] = useState(cur)
+function ManagePanels({ cur, onChange, onSave, onClose }) {
+  const [sel, setSelRaw] = useState(cur)
+  // Show each change on the Homepage straight away; Save keeps it, Cancel puts it back.
+  const setSel = f => setSelRaw(s => { const n = typeof f === 'function' ? f(s) : f; onChange(n); return n })
   const toggle = k => setSel(s => (s.includes(k) ? s.filter(x => x !== k) : s.length >= MAX ? s : [...s, k]))
   const move = (k, d) => setSel(s => {
     const i = s.indexOf(k), j = i + d
@@ -185,12 +189,13 @@ export default function Home() {
   const { S, set, toast } = useStore()
   const p = usePersona()
   const [manage, setManage] = useState(false)
-  const panels = S.homePanels || DEFAULT
+  const [draft, setDraft] = useState(null)
+  const panels = draft || S.homePanels || DEFAULT
   const focusName = S.focus ? proj(S.focus).name : ''
   const persona = S.viewAs || 'admin'
   const save = sel => {
     try { localStorage.setItem('qcs.homePanels', JSON.stringify(sel)) } catch { /* private mode */ }
-    set({ homePanels: sel }); setManage(false)
+    set({ homePanels: sel }); setDraft(null); setManage(false)
   }
   const setFocus = v => {
     try { localStorage.setItem('qcs.focus', v) } catch { /* private mode */ }
@@ -204,9 +209,9 @@ export default function Home() {
         <div className="dh-r">
           <label className="hp-fl">Project Focus:</label>
           <Select className="in dh-sel hp-focus" value={S.focus || ''} onChange={e => setFocus(e.target.value)}>
-            {FOCUS_OPTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            {focusOpts(p).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </Select>
-          <button className="dh-tb" title="Manage panels" onClick={() => setManage(true)}>{I('table', 'sm')}</button>
+          <button className="dh-tb" title="Manage panels" aria-label="Manage panels" onClick={() => setManage(true)}>{I('panels')}</button>
         </div>
       </div>
 
@@ -228,7 +233,7 @@ export default function Home() {
         {!panels.length && <p className="hp-empty">No panels selected. Use the button at the top right to choose up to {MAX}.</p>}
       </div>
 
-      {manage && <ManagePanels cur={panels} onSave={save} onClose={() => setManage(false)} />}
+      {manage && <ManagePanels cur={panels} onChange={setDraft} onSave={save} onClose={() => { setDraft(null); setManage(false) }} />}
     </div>
   )
 }
