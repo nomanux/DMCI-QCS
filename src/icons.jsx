@@ -8,6 +8,7 @@ import {
   RotateLeft01Icon, UserIcon, Shield01Icon, UserIdVerificationIcon, ArrowRight02Icon, ArrowDataTransferHorizontalIcon,
   DragDropVerticalIcon, Edit02Icon, MoreHorizontalIcon, WorkHistoryIcon, Flag02Icon, Location01Icon, ClipboardPasteIcon,
   Message01Icon, SignatureIcon, GitMergeIcon, ArrowUpDownIcon, Logout01Icon, Delete02Icon,
+  StarIcon, Table01Icon, FilterRemoveIcon, SortingAZ01Icon, Download04Icon,
 } from '@hugeicons/core-free-icons'
 
 /** The app's icon names mapped to Hugeicons (free, stroke rounded). */
@@ -23,6 +24,7 @@ export const ICONS = {
   swap: ArrowDataTransferHorizontalIcon, grip: DragDropVerticalIcon, edit: Edit02Icon, dots: MoreHorizontalIcon,
   hist: WorkHistoryIcon, flag: Flag02Icon, gps: Location01Icon, paste: ClipboardPasteIcon, msg: Message01Icon,
   sig: SignatureIcon, merge: GitMergeIcon, selector: ArrowUpDownIcon, logout: Logout01Icon, trash: Delete02Icon,
+  star: StarIcon, table: Table01Icon, unfilter: FilterRemoveIcon, az: SortingAZ01Icon, dl2: Download04Icon,
 }
 
 export function Icon({ name, cls = '' }) {

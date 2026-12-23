@@ -1,5 +1,6 @@
 import { I } from '../icons.jsx'
 import { pendingCount } from '../workflow.js'
+import { DASHBOARDS, MENU_DASH } from '../pages/Dashboard.jsx'
 import { go, useStore, usePersona } from '../store.jsx'
 
 /**
@@ -17,28 +18,28 @@ export const MENU = [
     ['List Recent', 'inspections', { insTab: 'recent' }, 'clip'],
     ['List All', 'inspections', { insTab: 'all' }, 'list'],
     ['Project Progress', 'progress', { prTab: 'prog' }, 'trend'],
-    ['Activity Dashboard', 'dashboard', { dashTab: 'ins' }, 'chart'],
+    ['Activity Dashboard', 'dashboard', { dashTab: 'ins', dashFilt: null }, 'chart'],
     ['Pending Approvals', 'approvals', null, 'sig', (S, p) => pendingCount(S, p)],
-    ['Pending Approvals Dashboard', 'dashboard', { dashTab: 'appr' }, 'chart'],
+    ['Pending Approvals Dashboard', 'dashboard', { dashTab: 'appr', dashFilt: null }, 'chart'],
   ] },
   { id: 'def', t: 'Deficiencies', routes: ['deficiencies'], items: [
     ['List Recent', 'deficiencies', { defTab: 'recent' }, 'alert'],
     ['Open Only', 'deficiencies', { defTab: 'open' }, 'flag', () => '1.2k'],
     ['List All', 'deficiencies', { defTab: 'all' }, 'list'],
-    ['Priority Dashboard', 'dashboard', { dashTab: 'open' }, 'chart'],
-    ['Aging Dashboard', 'dashboard', { dashTab: 'open' }, 'clock'],
+    ['Priority Dashboard', 'dashboard', { dashTab: 'priority', dashFilt: null }, 'chart'],
+    ['Aging Dashboard', 'dashboard', { dashTab: 'aging', dashFilt: null }, 'clock'],
   ] },
   { id: 'itp', t: 'Project ITP', routes: ['progress'], items: [
     ['Project ITP Progress', 'progress', { prTab: 'itp' }, 'trend'],
     ['List Planned ITP Inspections', 'progress', { prTab: 'itp' }, 'list'],
     ['ITP Timeline', 'progress', { prTab: 'time' }, 'clock'],
+    ['ITP Progress Dashboard', 'dashboard', { dashTab: 'itp', dashFilt: null }, 'chart'],
   ] },
-  { id: 'dash', t: 'Dashboards', routes: ['dashboard'], items: [
-    ['Inspection Activity', 'dashboard', { dashTab: 'ins' }, 'grid'],
-    ['Deficiency Analysis', 'dashboard', { dashTab: 'def' }, 'chart'],
-    ['Open Deficiencies (Priority & Aging)', 'dashboard', { dashTab: 'open' }, 'alert'],
-    ['Responsible Party Performance', 'dashboard', { dashTab: 'rp' }, 'users'],
-    ['Pending Approvals', 'dashboard', { dashTab: 'appr' }, 'sig'],
+  /* Dashboards: the user's favorites (set on View All Dashboards), else the default set. */
+  { id: 'dash', t: 'Dashboards', routes: ['dashboard'], items: S => [
+    ...((S.dashFav && S.dashFav.length ? S.dashFav : MENU_DASH).map(k => DASHBOARDS.find(d => d.k === k))
+      .filter(Boolean).map(d => [d.t, 'dashboard', { dashTab: d.k, dashFilt: null }, 'chart'])),
+    ['View All Dashboards', 'dashboard', { dashTab: 'explore' }, 'grid'],
   ] },
   { id: 'po', t: 'Print Outs', routes: ['reports'], items: [
     ['Run New', 'reports', null, 'print'],
@@ -100,8 +101,11 @@ function Item({ it, act }) {
   )
 }
 
+const itemsOf = (m, S) => (typeof m.items === 'function' ? m.items(S) : m.items)
+
 /** Desktop menu bar: each group opens a dropdown on hover or keyboard focus. */
 export default function TopNav({ page }) {
+  const { S } = useStore()
   const act = useMenuAction()
   const p = usePersona()
   return (
@@ -110,7 +114,7 @@ export default function TopNav({ page }) {
         <div key={m.id} className={`tm ${(m.routes || []).includes(page) ? 'on' : ''}`}>
           <button className="tmb" aria-haspopup="menu">{m.t}{I('down', 'sm')}</button>
           <div className="dd" role="menu">
-            {m.items.map((it, i) => <Item key={i} it={it} act={act} />)}
+            {itemsOf(m, S).map((it, i) => <Item key={i} it={it} act={act} />)}
           </div>
         </div>
       ))}
@@ -120,6 +124,7 @@ export default function TopNav({ page }) {
 
 /** Small screens: every group listed in one panel under the ☰ button. */
 export function MobileNav() {
+  const { S } = useStore()
   const act = useMenuAction()
   const p = usePersona()
   return (
@@ -127,7 +132,7 @@ export function MobileNav() {
       {MENU.filter(m => !p.hide.includes(m.id)).map(m => (
         <div key={m.id} className="mg">
           <b>{m.t}</b>
-          {m.items.map((it, i) => (
+          {itemsOf(m, S).map((it, i) => (
             <button key={i} className="ddi" onClick={act(it[1], it[2], it[6], it[7])}>
               {I(it[3], 'sm')}<span>{it[0]}</span>
             </button>

@@ -4,6 +4,7 @@ import { TITLES } from '../data.js'
 import { pendingCount } from '../workflow.js'
 import { ADMIN_ROUTES, PERSONAS, go, useStore, usePersona } from '../store.jsx'
 import { LogoMark } from './Logo.jsx'
+import { DASHBOARDS } from '../pages/Dashboard.jsx'
 import TopNav, { MobileNav } from './TopNav.jsx'
 
 const NOTIFS = [
@@ -95,7 +96,10 @@ function AccountMenu() {
 export default function Shell({ page, children }) {
   const { S, set, toast, modal } = useStore()
   const arg = decodeURIComponent(window.location.hash.split('/')[2] || '')
-  const crumbs = page === 'inspection' && arg ? ['Inspections', arg] : TITLES[page] || [page]
+  const dk = S.dashTab === 'open' ? 'priority' : S.dashTab
+  const crumbs = page === 'inspection' && arg ? ['Inspections', arg]
+    : page === 'dashboard' ? ['Dashboards', dk === 'explore' ? 'View All Dashboards' : (DASHBOARDS.find(d => d.k === dk) || DASHBOARDS[3]).t]
+      : TITLES[page] || [page]
   const mainRef = useRef(null)
 
   // Close the notification panel and any open checkpoint menu on an outside click.
