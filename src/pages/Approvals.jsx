@@ -1,6 +1,7 @@
 import { I } from '../icons.jsx'
-import { CHECKLISTS, SIGS, proj } from '../data.js'
-import { go, useStore } from '../store.jsx'
+import { CHECKLISTS, proj } from '../data.js'
+import { useStore, usePersona } from '../store.jsx'
+import { SAMPLE_ROWS, decline, sampleBlockers, sigsFor, sign } from '../workflow.js'
 import { PageHead, Seg, StPill } from '../components/ui.jsx'
 
 const SUMMARY = [
@@ -13,14 +14,27 @@ const SUMMARY = [
 ]
 
 export default function Approvals() {
-  const { S, modal } = useStore()
-  const rows = SIGS.filter(s => (S.appTab === 'pending' ? !s.done : s.done))
+  const { S, set, modal, toast } = useStore()
+  const persona = usePersona()
+  const mine = sigsFor(S, persona)
+  const rows = mine.filter(s => (S.appTab === 'pending' ? s.pending : s.done))
+  const chain = SAMPLE_ROWS()
+  const signLive = r => {
+    const i = chain.findIndex(c => c.id === r.cpid)
+    const blockers = /Issued by|QC Inspector/i.test(r.sig) ? sampleBlockers(S) : []
+    if (blockers.length) { toast(`Can't sign yet: ${blockers.join(' · ')}. Open the inspection to fix.`); return }
+    const v = S.cps[r.cpid] === 'Corrected' ? 'Corrected' : 'Approved'
+    sign(S, set, r.cpid, persona.who ? persona.name : r.appr, v)
+    const next = chain.slice(i + 1).find(c => !/Subcontractor/.test(c.t))
+    toast(next ? `Signed · ${next.who} notified` : 'Signed · inspection approved')
+  }
+  const declineLive = r => { decline(S, set, chain, r.cpid); toast('Declined · sent back to the inspector') }
 
   return (
     <>
       <PageHead
         title="Pending Approvals"
-        sub={`Approvals are signature checkpoints inside each checklist (Issued by / Reviewed by / Received by). ${SIGS.filter(s => !s.done).length} waiting.`}
+        sub={`Approvals are signature checkpoints inside each checklist (Issued by / Reviewed by / Received by). ${mine.filter(s => s.pending).length} waiting${persona.who ? ` for ${persona.name}` : ''}.`}
       >
         <Seg k="appTab" opts={[['pending', 'Pending'], ['done', 'Signed']]} />
       </PageHead>
@@ -48,10 +62,10 @@ export default function Approvals() {
                   <td>
                     <div className="acts">
                       <a className="lnk" href={`#/inspection/${s.ins}`}>{I('eye', 'sm')} Review</a>
-                      {s.done ? <span className="pill green">Signed</span> : (
+                      {s.done ? <span className="pill green">Signed{s.by ? ` · ${s.by}` : ''}</span> : (
                         <>
-                          <button className="lnk" style={{ color: 'var(--ok700)' }} onClick={() => modal('approve')}>{I('pen', 'sm')} Sign</button>
-                          <button className="lnk" style={{ color: 'var(--er700)' }} onClick={() => modal('return')}>{I('x', 'sm')} Decline</button>
+                          <button className="lnk" style={{ color: 'var(--ok700)' }} onClick={() => (s.live ? signLive(s) : modal('approve'))}>{I('pen', 'sm')} Sign</button>
+                          {!/Subcontractor/.test(s.sig) && <button className="lnk" style={{ color: 'var(--er700)' }} onClick={() => (s.live ? declineLive(s) : modal('return'))}>{I('x', 'sm')} Decline</button>}
                         </>
                       )}
                     </div>

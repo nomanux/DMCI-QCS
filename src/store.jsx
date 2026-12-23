@@ -6,7 +6,7 @@ const INITIAL = {
   adminSel: 3, clTab: 'cp', modal: null, toast: null, cps: {}, userSel: 1,
   partySel: 0, hdr: false, ovr: false, ovrVal: '', menu: null, fst: 'All',
   q: '', prTab: 'prog', prProj: 'B-SGR', sysTab: 'cat', appTab: 'pending',
-  defTab: 'recent', insTab: 'recent', open: {},
+  defTab: 'recent', insTab: 'recent', open: {}, signed: {}, returned: {}, signing: null,
   viewAs: (() => { try { return localStorage.getItem('qcs.viewAs') || 'admin' } catch { return 'admin' } })(),
 }
 
@@ -17,8 +17,9 @@ const INITIAL = {
  */
 export const PERSONAS = {
   admin:     { name: 'Office Admin', ini: 'OA', role: 'Office Admin', dept: 'QMD', projs: null, hide: [] },
-  inspector: { name: 'Carla Mendoza', ini: 'CM', role: 'Quality Inspector', dept: 'QMD', projs: ['B-SGR', 'A-KLH'], hide: ['admin'] },
-  approver:  { name: 'Ramon Villareal', ini: 'RV', role: 'Quality Approver (Construction Manager)', dept: 'Construction', projs: ['B-SGR'], hide: ['admin', 'start'] },
+  inspector:  { name: 'Carla Mendoza', ini: 'CM', role: 'Quality Inspector', dept: 'QMD', projs: ['B-SGR', 'A-KLH'], hide: ['admin'], who: true },
+  supervisor: { name: 'Dante Ramos', ini: 'DR', role: 'Inspector Supervisor', dept: 'QMD', projs: ['B-SGR', 'A-KLH'], hide: ['admin', 'start'], who: true },
+  approver:   { name: 'Lorna Garcia', ini: 'LG', role: 'Quality Approver (Construction Manager)', dept: 'Construction', projs: ['B-SGR'], hide: ['admin', 'start'], who: true },
 }
 export const ADMIN_ROUTES = ['checklists', 'plans', 'projects', 'parties', 'users', 'settings', 'activity']
 

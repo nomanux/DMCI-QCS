@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { I } from '../icons.jsx'
-import { SIGS, TITLES } from '../data.js'
+import { TITLES } from '../data.js'
+import { pendingCount } from '../workflow.js'
 import { ADMIN_ROUTES, PERSONAS, go, useStore, usePersona } from '../store.jsx'
 import { LogoMark } from './Logo.jsx'
 import TopNav, { MobileNav } from './TopNav.jsx'
@@ -113,7 +114,7 @@ export default function Shell({ page, children }) {
   // Scroll back to the top when the route changes.
   useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; set({ mopen: false }) }, [page, set])
 
-  const pending = SIGS.filter(x => !x.done).length
+  const pending = pendingCount(S, usePersona())
   const persona = usePersona()
   const blocked = ADMIN_ROUTES.includes(page) && persona.hide.includes('admin')
 

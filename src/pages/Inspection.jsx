@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { I } from '../icons.jsx'
 import Select from '../components/Select.jsx'
 import { CHECKLISTS, INS, IST, PARTIES, WF, WFL, dOff, proj } from '../data.js'
-import { go, useStore } from '../store.jsx'
+import { go, useStore, usePersona } from '../store.jsx'
+import { decline, isSigned, isSub, sign, signedBy, stageOf, turnOf } from '../workflow.js'
 import { IsPill, Seg, WfPill } from '../components/ui.jsx'
 import { ftqCheckpointsOf } from '../ftq360Sync.js'
 import { SECTIONS } from './sections.js'
@@ -42,7 +43,7 @@ function checkpointsFor(cl) {
     return SECTIONS.flatMap(s => [
       { id: 'h-' + s.t, type: 'Header', text: s.t },
       ...s.cps.map(c => s.sig
-        ? { id: c.id, type: 'Approval', text: c.t, who: c.who, s: c.done ? 'Approved' : '' }
+        ? { id: c.id, type: 'Approval', text: c.t, who: c.who, s: c.done ? 'Approved' : '', done: !!c.done }
         : { id: c.id, type: 'Quality', text: c.t, hint: c.h, s: c.s, ph: c.ph, obs: c.obs, reason: c.reason, corr: c.corr, cn: c.cn, rp: c.rp, due: c.due, r4r: c.r4r, mand: c.mand }),
     ])
   }
@@ -65,11 +66,11 @@ function CpMenu({ id }) {
 }
 
 /** Camera / pen and ☰ buttons at the right of a checkpoint. */
-function Tools({ id, pen, warm }) {
+function Tools({ id, pen, warm, noCam }) {
   const { S, set, toast, modal } = useStore()
   return (
     <>
-      {pen
+      {noCam ? null : pen
         ? <button className="fi-ib" title="Sign" onClick={() => modal('submit')}>{I('pen', 'sm')}</button>
         : <button className={`fi-ib ${warm ? 'warm' : ''}`} title="Take photo" onClick={() => toast('Camera opened')}>{I('cam', 'sm')}</button>}
       <span style={{ position: 'relative' }}>
@@ -171,26 +172,68 @@ function QualityCp({ c, uid, gps }) {
 }
 
 /** Approval (signatory) checkpoint: Approved, Corrected, Open, NA; the pen signs. */
-function ApprovalCp({ c, uid }) {
-  const { S, setCp } = useStore()
+function ApprovalCp({ c, uid, wf }) {
+  const { S, setCp, set } = useStore()
   const v = S.cps[uid] ?? c.s ?? ''
+  const st = wf(uid)
   return (
-    <div className="fi-cp">
+    <div className={`fi-cp ${st.editable ? '' : 'fi-locked'}`}>
       <div className="fi-top">
         <Title c={c} uid={uid} />
         <div className="fi-tools">
           {APPROVAL.map(o => (
-            <button key={o} className={`fi-st ap ${o} ${v === o ? 'on' : ''}`} onClick={() => setCp(uid, v === o ? '' : o)}>{o}</button>
+            <button key={o} disabled={!st.editable} className={`fi-st ap ${o} ${v === o ? 'on' : ''}`} onClick={() => setCp(uid, v === o ? '' : o)}>{o}</button>
           ))}
-          <Tools id={uid} pen />
+          <button className="fi-ib" title="Sign" disabled={!st.editable} onClick={() => set({ signing: uid })}>{I('pen', 'sm')}</button>
+          <Tools id={uid} warm={!st.editable} pen={false} noCam />
         </div>
       </div>
-      <input className="in ul fi-obs" placeholder="Approver Observation Notes" />
+      {st.signed
+        ? <div className="fi-signed">{I('check', 'sm')} Signed by <b>{st.by}</b></div>
+        : !st.editable && <div className="fi-wait">{I('lock', 'sm')} {st.reason}</div>}
+      <input className="in ul fi-obs" placeholder="Approver Observation Notes" disabled={!st.editable} />
       <div className="fi-row">
-        <label className="fi-r4r"><input type="checkbox" defaultChecked={v === 'Approved'} /> Ready for review</label>
+        <label className="fi-r4r"><input type="checkbox" disabled={!st.editable} defaultChecked={v === 'Approved'} /> Ready for review</label>
         <div className="mini">
           <label>Inspection Report Approver</label>
-          <Select className="in"><option>{c.who || 'Select approver'}</option></Select>
+          <Select className="in" disabled={!st.editable}><option>{c.who || 'Select approver'}</option></Select>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The signature dialog: shows what still blocks signing, then signs or sends it back. */
+function SignDialog({ c, uid, st, blockers, next, onSign, onReturn }) {
+  const { S, set } = useStore()
+  const v = S.cps[uid] ?? c.s ?? ''
+  const ok = !blockers.length && (v === 'Approved' || v === 'Corrected')
+  return (
+    <div className="ov" onClick={e => { if (e.target === e.currentTarget) set({ signing: null }) }}>
+      <div className="mo" style={{ width: 560 }}>
+        <div className="mh"><h3>Sign: {c.text}</h3><button className="x" onClick={() => set({ signing: null })}>{I('x')}</button></div>
+        <div className="mb">
+          <dl className="kv">
+            <dt>Signer</dt><dd>{st.signer}</dd>
+            <dt>Decision</dt><dd>{v || 'Not chosen yet'}</dd>
+            <dt>Goes next to</dt><dd>{next || 'Nobody: this completes the inspection'}</dd>
+          </dl>
+          {blockers.length > 0 && (
+            <div className="note red" style={{ marginTop: 14 }}>{I('alert', 'sm')}<div><b>Can't sign yet:</b> {blockers.join(' · ')}.</div></div>
+          )}
+          {!blockers.length && v === 'Open' && (
+            <div className="note amber" style={{ marginTop: 14 }}>{I('alert', 'sm')}<div><b>Open</b> means you don't accept it yet. Send it back to the inspector to fix.</div></div>
+          )}
+          {!blockers.length && !v && (
+            <div className="note amber" style={{ marginTop: 14 }}>{I('alert', 'sm')}<div>Choose <b>Approved</b> or <b>Corrected</b> on this row first.</div></div>
+          )}
+          {ok && <div className="fi-sigbox">{st.signer}</div>}
+        </div>
+        <div className="mf">
+          <button className="btn sec" onClick={() => set({ signing: null })}>Cancel</button>
+          {v === 'Open' && st.canReturn
+            ? <button className="btn dan" onClick={onReturn}>{I('left', 'sm')} Send back</button>
+            : <button className="btn pri" disabled={!ok} onClick={onSign}>{I('pen', 'sm')} Sign</button>}
         </div>
       </div>
     </div>
@@ -264,7 +307,7 @@ export default function Inspection({ id }) {
   const cl = CHECKLISTS[ins.cl] || CHECKLISTS[0]
   const cps0 = checkpointsFor(cl)
   // an approved inspection has all its sign-offs
-  const cps = cps0 && ins.wf === 'Approved' ? cps0.map(c => (c.type === 'Approval' ? { ...c, s: 'Approved' } : c)) : cps0
+  const cps = cps0 && ins.wf === 'Approved' ? cps0.map(c => (c.type === 'Approval' ? { ...c, s: 'Approved', done: true } : c)) : cps0
 
   // progress: answerable checkpoints on screen (dynamic copies included)
   const dyn = S.dyn || {}
@@ -295,7 +338,7 @@ export default function Inspection({ id }) {
     if (c.type !== 'Header') first = false
     if (c.type === 'Header') return filtering ? null : <h3 className="fi-h" data-sec="1" key={uid}>{c.text}</h3>
     if (c.type === 'Data') return <DataCp c={c} uid={uid} gps={gps} key={uid} />
-    if (c.type === 'Approval') return <ApprovalCp c={c} uid={uid} key={uid} />
+    if (c.type === 'Approval') return <ApprovalCp c={c} uid={uid} wf={wfState} key={uid} />
     if (c.type === 'Inspector Instructions') return <div className="fi-note" key={uid}>{I('alert', 'sm')}<span>{c.text}</span></div>
     if (c.type === 'Dynamic Checkpoint Button') return <DynamicCp c={c} render={render} key={uid} />
     if (c.type === 'Dynamic Table Button') return <TableCp c={c} key={uid} />
@@ -303,12 +346,45 @@ export default function Inspection({ id }) {
   }
 
   // routing stage, sign-offs and history for the side panel
-  const cur = STEP_OF[ins.wf] ?? 2
   const approvals = shown.filter(([c]) => c.type === 'Approval')
-  const firstOpen = approvals.findIndex(x => valueOf(x) !== 'Approved')
+  // sign-off chain (demo): rows signed in order; each person acts only on their own row
+  const persona = usePersona()
+  const chain = approvals.map(([c, uid]) => ({ ...c, id: uid, insId: ins.id }))
+  const turn = turnOf(S, chain)
+  const stage = cps ? stageOf(S, chain, ins.wf) : ins.wf
+  const qShown = shown.filter(([c]) => c.type !== 'Approval')
+  const qOpen = qShown.filter(x => valueOf(x) === 'OPN').length
+  const qAll = qShown.every(x => valueOf(x))
+  const status = !cps ? ins.st : stage === 'Approved' ? 'Pass' : qOpen ? (qAll ? 'Complete (w/Open)' : 'Incomplete (w/Open)') : qAll ? 'Report Complete/WIP' : 'Incomplete'
+  const wfState = uid => {
+    const i = chain.findIndex(r => r.id === uid), c = chain[i]
+    const signed = isSigned(S, c), mine = !persona.who || !c.who || c.who === persona.name
+    const myTurn = isSub(c) || i === turn
+    const editable = !signed && mine && myTurn && stage !== 'Approved'
+    const prev = chain.slice(0, i).reverse().find(r => !isSub(r) && !isSigned(S, r))
+    const reason = signed ? '' : !mine ? `Only ${c.who} can sign this` : prev ? `Waiting for ${prev.who || prev.text}` : 'Locked'
+    return { signed, by: signedBy(S, c), editable, reason, signer: persona.who ? persona.name : c.who ? `${persona.name} (for ${c.who})` : persona.name, canReturn: i > 1 }
+  }
+  const signingIdx = chain.findIndex(r => r.id === S.signing)
+  const signingRow = signingIdx >= 0 ? chain[signingIdx] : null
+  const isInspectorRow = c => /Issued by|QC Inspector/i.test(c.text)
+  const blockersFor = c => (isInspectorRow(c) ? [qOpen && `${qOpen} checkpoint${qOpen > 1 ? 's are' : ' is'} still OPN`, mandLeft && `${mandLeft} mandatory checkpoint${mandLeft > 1 ? 's' : ''} unanswered`].filter(Boolean) : [])
+  const nextOf = i => { const n = chain.slice(i + 1).find(r => !isSub(r)); return n ? `${n.who || n.text}` : '' }
+  const doSign = () => {
+    const c = signingRow, st = wfState(c.id), next = nextOf(signingIdx)
+    sign(S, set, c.id, persona.who ? persona.name : c.who || persona.name, S.cps[c.id] ?? c.s, ins.id)
+    set({ signing: null })
+    toast(next ? `Signed · ${next} notified` : 'Signed · inspection approved')
+  }
+  const doReturn = () => {
+    decline(S, set, chain, signingRow.id, ins.id)
+    set({ signing: null })
+    toast('Sent back to the inspector to fix')
+  }
   const isSample = cl.code === CHECKLISTS[0].code
   const cnt = k => shown.filter(x => valueOf(x) === k).length
   const openN = cnt('OPN') + cnt('Open')
+  const cur = STEP_OF[stage] ?? 2
   const sections = filtering ? [] : (cps || []).filter(c => c.type === 'Header')
 
   return (
@@ -318,7 +394,7 @@ export default function Inspection({ id }) {
           <div className="fi-mini-wrap">
             <div className={`fi-mini ${compact ? 'show' : ''}`} aria-hidden={!compact}>
               <span className="fi-mini-id"><b>{ins.id}</b><span>· {cl.code}</span></span>
-              <span className={`pill ${WF[ins.wf]}`}><span className="d" />{WFL[ins.wf]} · Step {Math.min(cur + 1, 5)}/5</span>
+              <span className={`pill ${WF[stage]}`}><span className="d" />{WFL[stage]} · Step {Math.min(cur + 1, 5)}/5</span>
               <span className="fi-mini-prog"><span className="tr">{BAR.map(([k, col]) => <i key={k} style={{ width: `${tot ? cnt(k) / tot * 100 : 0}%`, background: col }} />)}</span><b>{ans}/{tot}</b></span>
               <button className={`fi-chip red ${S.fst === 'Open' ? 'on' : ''}`} onClick={() => set({ fst: S.fst === 'Open' ? 'All' : 'Open' })}><i />{openN} OPN</button>
               <button className={`fi-chip ${S.fst === 'Unanswered' ? 'on' : ''}`} onClick={() => set({ fst: S.fst === 'Unanswered' ? 'All' : 'Unanswered' })}><i />{tot - ans} left</button>
@@ -344,7 +420,7 @@ export default function Inspection({ id }) {
               <h2>{cl.name} <span className="fi-code">({cl.code})</span></h2>
               <span className="fi-insp">Inspection <b>{ins.id}</b></span>
               <span className="sp" />
-              <span className="fi-pills" onClick={e => e.stopPropagation()}><IsPill s={ins.st} /><WfPill w={ins.wf} /></span>
+              <span className="fi-pills" onClick={e => e.stopPropagation()}><IsPill s={status} /><WfPill w={stage} /></span>
             </div>
             {S.hdr && (
               <>
@@ -432,19 +508,21 @@ export default function Inspection({ id }) {
             <h5>Sign-off (approval checkpoints)</h5>
             {approvals.length ? (
               <div className="sigs">
-                {approvals.map(([c, uid], i) => {
-                  const done = valueOf([c, uid]) === 'Approved'
+                {approvals.map(([c, uid]) => {
+                  const st = wfState(uid)
                   const name = c.who || c.text.replace(/\s*\(Signatory.*$/, '')
+                  const isTurn = !st.signed && chain.findIndex(r => r.id === uid) === turn
                   return (
-                    <div className={`sig ${done ? 'done' : ''}`} key={uid}>
+                    <div className={`sig ${st.signed ? 'done' : ''} ${isTurn ? 'turn' : ''}`} key={uid}>
                       <div className="av s">{initials(c.who || c.text)}</div>
                       <div style={{ minWidth: 0 }}>
                         <b>{name}</b>
                         {c.who && <div className="sub">{c.text.replace(/[()]/g, '')}</div>}
                       </div>
-                      {done ? <span className="sg">✓</span>
-                        : i === firstOpen ? <button className="btn ter" style={{ marginLeft: 'auto', height: 26 }} onClick={() => modal('submit')}>{I('pen', 'sm')} Sign</button>
-                          : <span style={{ marginLeft: 'auto' }}>{I('lock', 'sm')}</span>}
+                      {st.signed ? <span className="sg">✓</span>
+                        : st.editable ? <button className="btn ter" style={{ marginLeft: 'auto', height: 26 }} onClick={() => set({ signing: uid })}>{I('pen', 'sm')} Sign</button>
+                          : isTurn ? <span className="fi-turn">Waiting</span>
+                            : <span style={{ marginLeft: 'auto' }} title={st.reason}>{I('lock', 'sm')}</span>}
                     </div>
                   )
                 })}
@@ -454,6 +532,11 @@ export default function Inspection({ id }) {
 
         </aside>
       </div>
+
+      {signingRow && (
+        <SignDialog c={signingRow} uid={signingRow.id} st={wfState(signingRow.id)} blockers={blockersFor(signingRow)}
+          next={nextOf(signingIdx)} onSign={doSign} onReturn={doReturn} />
+      )}
 
       <div className="fi-bar2">
         <div className="fi-bar2-in">

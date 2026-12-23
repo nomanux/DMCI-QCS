@@ -1,5 +1,5 @@
 import { I } from '../icons.jsx'
-import { SIGS } from '../data.js'
+import { pendingCount } from '../workflow.js'
 import { go, useStore, usePersona } from '../store.jsx'
 
 /**
@@ -18,7 +18,7 @@ export const MENU = [
     ['List All', 'inspections', { insTab: 'all' }, 'list'],
     ['Project Progress', 'progress', { prTab: 'prog' }, 'trend'],
     ['Activity Dashboard', 'dashboard', { dashTab: 'ins' }, 'chart'],
-    ['Pending Approvals', 'approvals', null, 'sig', () => SIGS.filter(s => !s.done).length],
+    ['Pending Approvals', 'approvals', null, 'sig', (S, p) => pendingCount(S, p)],
     ['Pending Approvals Dashboard', 'dashboard', { dashTab: 'appr' }, 'chart'],
   ] },
   { id: 'def', t: 'Deficiencies', routes: ['deficiencies'], items: [
@@ -77,8 +77,10 @@ export function useMenuAction() {
 }
 
 function Item({ it, act }) {
+  const { S } = useStore()
+  const p = usePersona()
   const [label, route, patch, ic, count, sub, modalId, msg] = it
-  const c = count ? count() : null
+  const c = count ? count(S, p) : null
   if (sub) {
     return (
       <div className="ddi has" tabIndex={0}>
