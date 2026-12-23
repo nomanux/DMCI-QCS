@@ -37,7 +37,7 @@ export default function Approvals() {
             <tbody>
               {rows.length ? rows.map(s => (
                 <tr key={s.cpid}>
-                  <td><span className="id" onClick={() => go(`inspection/${s.ins}`)}>{s.ins}</span></td>
+                  <td><a className="id" href={`#/inspection/${s.ins}`}>{s.ins}</a></td>
                   <td>{s.cpid}</td>
                   <td className="m">{s.appr}</td>
                   <td className="m">{s.sig}</td>

@@ -41,7 +41,7 @@ export default function Deficiencies() {
             <tbody>
               {rows.map(d => (
                 <tr key={d.id}>
-                  <td><span className="id" onClick={() => go(`inspection/${d.ins}`)}>{d.ins}</span></td>
+                  <td><a className="id" href={`#/inspection/${d.ins}`}>{d.ins}</a></td>
                   <td className="m">{d.id}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{d.created}</td>
                   <td style={{ whiteSpace: 'nowrap', ...(d.st === 'OPN' && d.days > 3 ? { color: 'var(--er700)', fontWeight: 600 } : null) }}>{d.due}</td>

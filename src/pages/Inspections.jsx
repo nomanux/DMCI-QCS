@@ -47,7 +47,7 @@ export default function Inspections() {
             <tbody>
               {rows.map(i => (
                 <tr key={i.id}>
-                  <td><span className="id" onClick={() => go(`inspection/${i.id}`)}>{i.id}</span></td>
+                  <td><a className="id" href={`#/inspection/${i.id}`}>{i.id}</a></td>
                   <td style={{ whiteSpace: 'nowrap' }}>{dOff(Math.max(0, i.d - 1))}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{dOff(i.d)}</td>
                   <td><IsPill s={i.st} /></td>
