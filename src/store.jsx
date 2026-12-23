@@ -7,6 +7,8 @@ const INITIAL = {
   partySel: 0, hdr: false, ovr: false, ovrVal: '', menu: null, fst: 'All',
   q: '', prTab: 'prog', prProj: 'B-SGR', sysTab: 'cat', appTab: 'pending',
   defTab: 'recent', insTab: 'recent', open: {}, signed: {}, returned: {}, signing: null,
+  focus: (() => { try { return localStorage.getItem('qcs.focus') || '' } catch { return '' } })(),
+  homePanels: (() => { try { return JSON.parse(localStorage.getItem('qcs.homePanels') || 'null') } catch { return null } })(),
   dashFav: (() => { try { return JSON.parse(localStorage.getItem('qcs.dashFav') || '[]') } catch { return [] } })(),
   dashFilt: null, dashF: {}, dashAz: {}, dashTable: false, dashGroup: 'All',
   viewAs: (() => { try { return localStorage.getItem('qcs.viewAs') || 'admin' } catch { return 'admin' } })(),

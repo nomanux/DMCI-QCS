@@ -7,7 +7,7 @@ import { LogoMark } from './Logo.jsx'
 import { DASHBOARDS } from '../pages/Dashboard.jsx'
 import TopNav, { MobileNav } from './TopNav.jsx'
 
-const NOTIFS = [
+export const NOTIFS = [
   ['Request for Inspection', 'Sage Residences · Primer Application · 4F Unit 411, 421, 427 · Balance: 424–426 · IRF-SGR-0412', '5 min ago', 1, 'inspection/QMD-3111220'],
   ['Approval needed: Issued by (QMD QC Inspector)', 'Sign-off checkpoint on QMD-3111220 is waiting for your signature.', '20 min ago', 1, 'approvals'],
   ['Escalation: no movement in 24h', 'IRF-MPP2-0158 Conduit Roughing-in has not been started. Reminder #2 sent.', '1 h ago', 1, 'requests'],
@@ -98,6 +98,7 @@ export default function Shell({ page, children }) {
   const arg = decodeURIComponent(window.location.hash.split('/')[2] || '')
   const dk = S.dashTab === 'open' ? 'priority' : S.dashTab
   const crumbs = page === 'inspection' && arg ? ['Inspections', arg]
+    : page === 'home' ? ['Homepage']
     : page === 'dashboard' ? ['Dashboards', dk === 'explore' ? 'View All Dashboards' : (DASHBOARDS.find(d => d.k === dk) || DASHBOARDS[3]).t]
       : TITLES[page] || [page]
   const mainRef = useRef(null)
@@ -126,7 +127,7 @@ export default function Shell({ page, children }) {
     <div className="app top-layout">
       <header className="top">
         <button className="ham mh" aria-label="Menu" onClick={() => set({ mopen: !S.mopen })}>{I(S.mopen ? 'x' : 'menu')}</button>
-        <a className="brand" href="#/dashboard" aria-label="DMCI Homes QCS home">
+        <a className="brand" href="#/home" aria-label="DMCI Homes QCS home">
           <LogoMark className="tlogo" /><small>QCS</small>
         </a>
         <TopNav page={page} />
@@ -155,7 +156,7 @@ export default function Shell({ page, children }) {
       <div className="body">
         <main ref={mainRef}>
           <div className="crumb">
-            <a href="#/dashboard" aria-label="Home">{I('build', 'sm')}</a>
+            <a href="#/home" aria-label="Home">{I('build', 'sm')}</a>
             {crumbs.map((x, i) => (
               <span key={i} style={{ display: 'contents' }}>
                 {I('right', 'sm')}

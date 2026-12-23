@@ -54,7 +54,7 @@ const affil = role => (/QMD/.test(role) ? 'DMCI QMD' : /CQC/.test(role) ? 'DMCI 
 const PRIORITY = { 1: '3 - Low', 2: '2 - Medium', 3: '1 - High' }
 const insById = Object.fromEntries(INS.map(i => [i.id, i]))
 
-const INS_ROWS = INS.map(i => {
+export const INS_ROWS = INS.map(i => {
   const cl = CHECKLISTS[i.cl] || {}, p = proj(i.proj), q = person(i.qc)
   return {
     id: i.id, d: i.d, month: monthOf(i.d), type: /Safety/.test(cl.cat) ? 'Safety' : 'Quality',
@@ -64,7 +64,7 @@ const INS_ROWS = INS.map(i => {
   }
 })
 
-const DEF_ROWS = DEFS.map(x => {
+export const DEF_ROWS = DEFS.map(x => {
   const i = insById[x.ins] || {}, cl = CHECKLISTS[x.cl] || {}, p = proj(x.proj), q = person(i.qc ?? 0)
   const d = daysAgo(x.created), fix = x.st === 'FIXED' ? 1 + (x.id % 9) : 0
   return {
@@ -80,7 +80,7 @@ const DEF_ROWS = DEFS.map(x => {
   }
 })
 
-const ITP_ROWS = INS.map(i => {
+export const ITP_ROWS = INS.map(i => {
   const r = INS_ROWS.find(x => x.id === i.id), done = i.st === 'Pass'
   return {
     ...r, Phase: 'Any', Location: 'Any', 'Checklist Category': r.Category, Checklist: `${r.Category} - ${r.Checklist}`,
@@ -100,12 +100,12 @@ const apprRows = S => allSigs(S).filter(r => r.pending).map(r => {
 
 /* ---------- small helpers ---------- */
 
-const count = (rows, f) => {
+export const count = (rows, f) => {
   const m = {}
   rows.forEach(r => { const k = typeof f === 'function' ? f(r) : r[f]; if (k != null) m[k] = (m[k] || 0) + 1 })
   return Object.entries(m).sort((a, b) => b[1] - a[1])
 }
-const avg = a => (a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length * 10) / 10 : 0)
+export const avg = a => (a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length * 10) / 10 : 0)
 const months = rows => [...new Set(rows.map(r => r.month))].sort((a, b) => MON.indexOf(a) - MON.indexOf(b))
 const AGE = r => (r.age <= 7 ? '0–7 days' : r.age <= 14 ? '8–14 days' : r.age <= 30 ? '15–30 days' : '30+ days')
 const AGE_COL = { '0–7 days': '#98B9FF', '8–14 days': '#F5B547', '15–30 days': '#EE7A3A', '30+ days': '#C8102E' }
@@ -139,7 +139,7 @@ function Panel({ t, rows, data, filt, onClear, children, az, setAz, tall, span }
 }
 
 /* Horizontal bar list (label · count). Click a row to filter the dashboard by it. */
-function BarList({ list, max, active, onPick, stack, colors, fmt }) {
+export function BarList({ list, max, active, onPick, stack, colors, fmt }) {
   const top = max || Math.max(1, ...list.map(r => r[1]))
   return (
     <div className="dp-bars">
@@ -157,7 +157,7 @@ function BarList({ list, max, active, onPick, stack, colors, fmt }) {
   )
 }
 
-function Columns({ list, colors, h = 170 }) {
+export function Columns({ list, colors, h = 170 }) {
   const top = Math.max(1, ...list.map(r => r[1]))
   const step = top <= 5 ? 1 : top <= 10 ? 2 : Math.ceil(top / 5)
   const ticks = []

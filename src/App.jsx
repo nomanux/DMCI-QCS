@@ -5,6 +5,7 @@ import Modals from './components/Modals.jsx'
 
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Home from './pages/Home.jsx'
 import Requests from './pages/Requests.jsx'
 import Inspections from './pages/Inspections.jsx'
 import Inspection from './pages/Inspection.jsx'
@@ -22,7 +23,7 @@ import Activity from './pages/Activity.jsx'
 import Sync from './pages/Sync.jsx'
 
 const PAGES = {
-  dashboard: Dashboard, requests: Requests, inspections: Inspections, inspection: Inspection,
+  home: Home, dashboard: Dashboard, requests: Requests, inspections: Inspections, inspection: Inspection,
   progress: Progress, approvals: Approvals, deficiencies: Deficiencies, reports: Reports,
   checklists: Checklists, plans: Plans, projects: Projects, parties: Parties,
   users: Users, settings: Settings, activity: Activity, sync: Sync,

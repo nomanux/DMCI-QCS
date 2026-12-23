@@ -45,8 +45,8 @@ export default function Login() {
           <label className="chk" style={{ marginTop: 14 }}>
             <input type="checkbox" defaultChecked /> Keep me signed in on this device (needed for offline mode)
           </label>
-          <button className="btn pri lg" style={{ width: '100%', marginTop: 18 }} onClick={() => go('dashboard')}>Login {I('arrow', 'sm')}</button>
-          <button className="btn sec lg" style={{ width: '100%', marginTop: 10 }} onClick={() => go('dashboard')}>Sign in with Microsoft</button>
+          <button className="btn pri lg" style={{ width: '100%', marginTop: 18 }} onClick={() => go('home')}>Login {I('arrow', 'sm')}</button>
+          <button className="btn sec lg" style={{ width: '100%', marginTop: 10 }} onClick={() => go('home')}>Sign in with Microsoft</button>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--g500)' }}>
           <span>{I('lock', 'sm')} Secure sign-in · Session times out after 30 min idle</span>
