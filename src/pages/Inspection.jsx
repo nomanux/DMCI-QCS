@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
 import { I } from '../icons.jsx'
 import Select from '../components/Select.jsx'
-import { CHECKLISTS, INS, IST, PARTIES, dOff, proj } from '../data.js'
+import { CHECKLISTS, INS, IST, PARTIES, WF, WFL, dOff, proj } from '../data.js'
 import { go, useStore } from '../store.jsx'
 import { IsPill, Seg, WfPill } from '../components/ui.jsx'
 import { ftqCheckpointsOf } from '../ftq360Sync.js'
@@ -238,6 +239,34 @@ function TableCp({ c }) {
 
 export default function Inspection({ id }) {
   const { S, set, modal, toast } = useStore()
+  // compact bar: shown once the top section has scrolled away; tracks the section in view
+  const topRef = useRef(null)
+  const [compact, setCompact] = useState(false)
+  const [secIdx, setSecIdx] = useState(0)
+  const [findOpen, setFindOpen] = useState(false)
+  useEffect(() => {
+    const main = topRef.current?.closest('main')
+    if (!main) return
+    const onScroll = () => {
+      const top = main.getBoundingClientRect().top
+      const t = topRef.current
+      setCompact(!!t && t.getBoundingClientRect().bottom < top)
+      const hs = [...main.querySelectorAll('.fi-h[data-sec]')]
+      let k = 0
+      hs.forEach((h, i) => { if (h.getBoundingClientRect().top - top < 90) k = i })
+      setSecIdx(k)
+    }
+    onScroll()
+    main.addEventListener('scroll', onScroll, { passive: true })
+    return () => main.removeEventListener('scroll', onScroll)
+  }, [id])
+  const jumpTo = i => {
+    const main = topRef.current?.closest('main')
+    const h = main?.querySelectorAll('.fi-h[data-sec]')[i]
+    if (!h) return
+    main.scrollTo({ top: main.scrollTop + h.getBoundingClientRect().top - main.getBoundingClientRect().top - 70, behavior: 'smooth' })
+    set({ menu: null })
+  }
   const ins = INS.find(x => x.id === id) || INS[0]
   const cl = CHECKLISTS[ins.cl] || CHECKLISTS[0]
   const cps0 = checkpointsFor(cl)
@@ -271,7 +300,7 @@ export default function Inspection({ id }) {
     if (c.type !== 'Header' && filtering && !keep(c, uid)) return null
     const gps = first && c.type !== 'Header'
     if (c.type !== 'Header') first = false
-    if (c.type === 'Header') return filtering ? null : <h3 className="fi-h" key={uid}>{c.text}</h3>
+    if (c.type === 'Header') return filtering ? null : <h3 className="fi-h" data-sec="1" key={uid}>{c.text}</h3>
     if (c.type === 'Data') return <DataCp c={c} uid={uid} gps={gps} key={uid} />
     if (c.type === 'Approval') return <ApprovalCp c={c} uid={uid} key={uid} />
     if (c.type === 'Inspector Instructions') return <div className="fi-note" key={uid}>{I('alert', 'sm')}<span>{c.text}</span></div>
@@ -286,11 +315,36 @@ export default function Inspection({ id }) {
   const firstOpen = approvals.findIndex(x => valueOf(x) !== 'Approved')
   const isSample = cl.code === CHECKLISTS[0].code
   const cnt = k => shown.filter(x => valueOf(x) === k).length
+  const openN = cnt('OPN') + cnt('Open')
+  const sections = filtering ? [] : (cps || []).filter(c => c.type === 'Header')
 
   return (
     <div className="fi-page">
       <div className="fi-wrap">
         <div className="fi-main">
+          <div className="fi-mini-wrap">
+            <div className={`fi-mini ${compact ? 'show' : ''}`} aria-hidden={!compact}>
+              <span className="fi-mini-id"><b>{ins.id}</b><span>· {cl.code}</span></span>
+              <span className={`pill ${WF[ins.wf]}`}><span className="d" />{WFL[ins.wf]} · Step {Math.min(cur + 1, 5)}/5</span>
+              <span className="fi-mini-prog"><span className="tr">{BAR.map(([k, col]) => <i key={k} style={{ width: `${tot ? cnt(k) / tot * 100 : 0}%`, background: col }} />)}</span><b>{ans}/{tot}</b></span>
+              <button className={`fi-chip red ${S.fst === 'Open' ? 'on' : ''}`} onClick={() => set({ fst: S.fst === 'Open' ? 'All' : 'Open' })}><i />{openN} OPN</button>
+              <button className={`fi-chip ${S.fst === 'Unanswered' ? 'on' : ''}`} onClick={() => set({ fst: S.fst === 'Unanswered' ? 'All' : 'Unanswered' })}><i />{tot - ans} left</button>
+              <span className="sp" />
+              {sections.length > 0 && (
+                <span className="fi-mini-sec">
+                  <button onClick={e => { e.stopPropagation(); set({ menu: S.menu === 'sec' ? null : 'sec' }) }}>{sections[secIdx]?.text}{I('down', 'sm')}</button>
+                  {S.menu === 'sec' && (
+                    <div className="menu fi-secmenu" onClick={e => e.stopPropagation()}>
+                      {sections.map((h, i) => <button key={h.id} className={i === secIdx ? 'on' : ''} onClick={() => jumpTo(i)}>{h.text}</button>)}
+                    </div>
+                  )}
+                </span>
+              )}
+              {findOpen || S.q
+                ? <div className="srch fi-mini-find">{I('search', 'sm')}<input autoFocus placeholder="Search checkpoints…" value={S.q} onChange={e => set({ q: e.target.value })} onBlur={() => !S.q && setFindOpen(false)} /></div>
+                : <button className="fi-ib" title="Search checkpoints" onClick={() => setFindOpen(true)}>{I('search', 'sm')}</button>}
+            </div>
+          </div>
           <div className="fi-bar" onClick={() => set({ hdr: !S.hdr })}>
             {I(S.hdr ? 'down' : 'right')}
             <h2>{cl.name} <span className="fi-code">({cl.code})</span></h2>
@@ -323,7 +377,7 @@ export default function Inspection({ id }) {
             <Seg k="fst" opts={[['All', 'All'], ['Open', 'OPN'], ['Fixed', 'FIXED'], ['Unanswered', 'Unanswered']]} />
           </div>
 
-          <div className="fi-card stepper fi-stepper">
+          <div className="fi-card stepper fi-stepper" ref={topRef}>
             {STEPS.map((st, i) => (
               <div className={`st ${i < cur ? 'done' : i === cur ? 'cur' : ''}`} key={st}>
                 <span className="n">{i < cur ? '✓' : i + 1}</span>{st}

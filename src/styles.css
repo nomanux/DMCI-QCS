@@ -528,3 +528,22 @@ a.bell{display:flex}
 .fi-main .fi-hgrid{margin-top:12px}
 @media (max-width:1100px){.fi-wrap{grid-template-columns:1fr}.fi-side{position:static}}
 .fi-side h5{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--g500);font-weight:600;margin:0 0 12px}
+
+/* compact sticky bar on the inspection screen */
+.fi-mini-wrap{position:sticky;top:-16px;z-index:8;height:0}
+.fi-mini{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;height:52px;padding:0 14px;background:#fff;border:1px solid var(--g200);border-top:0;border-radius:0 0 12px 12px;box-shadow:0 8px 24px rgba(16,24,40,.10);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .15s,transform .15s}
+.fi-mini.show{opacity:1;transform:none;pointer-events:auto}
+.fi-mini-id{display:flex;gap:6px;align-items:baseline;white-space:nowrap;font-size:13px}.fi-mini-id b{color:var(--p600)}.fi-mini-id span{color:var(--g500)}
+.fi-mini .pill{white-space:nowrap}
+.fi-mini-prog{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--g700)}
+.fi-mini-prog .tr{width:140px;height:6px;border-radius:99px;background:var(--g100);overflow:hidden;display:flex}.fi-mini-prog .tr i{height:100%}
+.fi-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:99px;border:1px solid var(--g300);background:#fff;font-size:12.5px;font-weight:600;color:var(--g700);cursor:pointer;white-space:nowrap}
+.fi-chip i{width:8px;height:8px;border-radius:50%;border:2px solid var(--g400)}
+.fi-chip.red i{border:0;background:#C8102E}.fi-chip.red{color:#C8102E;border-color:#F2B8C0}
+.fi-chip.on{background:var(--p50);border-color:var(--p500);color:var(--p600)}.fi-chip.red.on{background:#FDECEE;border-color:#C8102E;color:#C8102E}
+.fi-mini-sec{position:relative}
+.fi-mini-sec>button{display:flex;align-items:center;gap:6px;max-width:300px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--g200);background:var(--g50);font-size:13px;font-weight:600;color:var(--g800);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-secmenu{right:0;top:38px;min-width:280px;max-height:360px;overflow:auto}.fi-secmenu button.on{color:var(--p600);font-weight:600}
+.fi-mini-find{width:240px;margin:0}
+@media (max-width:900px){.fi-mini{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px}.fi-mini .pill,.fi-mini-id span{display:none}.fi-mini-prog .tr{width:70px}.fi-mini-sec{order:9;flex-basis:100%}.fi-mini-sec>button{max-width:100%;width:100%;height:28px}.fi-mini-find{width:150px}}
+.fi-secmenu button{text-align:left;white-space:normal}
