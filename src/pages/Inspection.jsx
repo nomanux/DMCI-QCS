@@ -30,13 +30,6 @@ const PICK = { 3750632: ['Yes', 'No'] }
 const BAR = [['FTQ', 'var(--ok500)'], ['FIXED', 'var(--p500)'], ['Approved', '#0B7A57'], ['Corrected', 'var(--p400)'], ['OPN', 'var(--er500)'], ['Open', '#F59E0B'], ['NA', 'var(--g300)']]
 const STEPS = ['IRF raised', 'Checklist prepared', 'QC inspection', 'Supervisor review', 'PO approval']
 const STEP_OF = { Draft: 1, ForQC: 2, Returned: 2, Partial: 2, ForReview: 3, ForApproval: 4, Approved: 5, Aborted: 2 }
-const HISTORY = [
-  ['CM', 'Carla Mendoza', 'marked checkpoint 102233569 OPN with 2 photos', '14:48'],
-  ['MB', 'Miguel Bautista', 'updated Section A — surface moisture reading', '14:31'],
-  ['SYS', 'System', 'locked Section A after endorsement', '10:06'],
-  ['RS', 'Rafael Santos', 'signed “Prepared by” and endorsed to QC', '10:05'],
-  ['RS', 'Rafael Santos', 'created inspection from IRF-SGR-0412', '09:20'],
-]
 const initials = s => {
   const role = (s.match(/\(([^)]*)\)/) || [])[1]
   const w = (role || s).split(/\s+/).filter(x => /^[A-Za-z]/.test(x))
@@ -459,24 +452,6 @@ export default function Inspection({ id }) {
             ) : <p className="sub">This checklist has no approval checkpoints.</p>}
           </div>
 
-          <div className="card cb">
-            <h5>History &amp; Comments</h5>
-            <div className="tl">
-              {(isSample ? HISTORY : [['SYS', 'System', `created inspection ${ins.id}`, '09:20']]).map((h, i) => (
-                <div className="tli" key={i}>
-                  <div className="av">{h[0]}</div>
-                  <div>
-                    <b>{h[1]}</b> <span style={{ color: 'var(--g600)' }}>{h[2]}</span><br />
-                    <time>{dOff(ins.d).replace(/, \d{4}$/, '')} · {h[3]}</time>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-              <input className="in" placeholder="Add a comment…" />
-              <button className="btn pri" style={{ width: 36, padding: 0 }}>{I('send', 'sm')}</button>
-            </div>
-          </div>
         </aside>
       </div>
 
