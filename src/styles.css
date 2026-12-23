@@ -447,3 +447,8 @@ a.bell{display:flex}
 .sel-opt.on{color:var(--g900);font-weight:500}
 .sel-opt.dis{color:var(--g300);cursor:not-allowed}
 .hgrid .sel-btn{color:#fff}
+
+/* Demo-only "View as" switch */
+.menu.acctm .vah{font-size:11px;font-weight:600;color:var(--g500);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px 2px}
+.menu.acctm button.on{color:var(--p600);font-weight:600}
+.viewas{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;border:1px solid #f5c26b;background:#fff7e6;color:#8a5a00;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}

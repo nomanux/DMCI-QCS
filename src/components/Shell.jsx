@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { I } from '../icons.jsx'
-import { ME, SIGS, TITLES } from '../data.js'
-import { go, useStore } from '../store.jsx'
+import { SIGS, TITLES } from '../data.js'
+import { ADMIN_ROUTES, PERSONAS, go, useStore, usePersona } from '../store.jsx'
 import { LogoMark } from './Logo.jsx'
 import TopNav, { MobileNav } from './TopNav.jsx'
 
@@ -55,6 +55,7 @@ function AccountMenu() {
   const { S, set, modal } = useStore()
   const open = S.menu === 'acct'
   const pick = fn => () => { set({ menu: null }); fn() }
+  const ME = usePersona()
 
   return (
     <div className="mewrap tacct">
@@ -70,6 +71,14 @@ function AccountMenu() {
       {open && (
         <div className="menu acctm" onClick={e => e.stopPropagation()}>
           <div className="ddh"><span className="av">{ME.ini}</span><div><b>{ME.name}</b><span>{ME.role} · {ME.dept}</span></div></div>
+          <div className="msep" />
+          <div className="vah">View as (demo only)</div>
+          {Object.entries(PERSONAS).map(([k, p]) => (
+            <button key={k} className={S.viewAs === k ? 'on' : ''} onClick={pick(() => set({ viewAs: k }))}>
+              {I(S.viewAs === k ? 'check' : 'user', 'sm')} {p.role.split(' (')[0]}
+            </button>
+          ))}
+          <div className="msep" />
           <button onClick={pick(() => modal('profile'))}>{I('user', 'sm')} View Profile</button>
           <button onClick={pick(() => go('sync'))}>{I('sync', 'sm')} Offline Sync <b className="nb">3</b></button>
           <button onClick={pick(() => modal('password'))}>{I('lock', 'sm')} Change Password</button>
@@ -104,6 +113,8 @@ export default function Shell({ page, children }) {
   useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; set({ mopen: false }) }, [page, set])
 
   const pending = SIGS.filter(x => !x.done).length
+  const persona = usePersona()
+  const blocked = ADMIN_ROUTES.includes(page) && persona.hide.includes('admin')
 
   return (
     <div className="app top-layout">
@@ -122,6 +133,11 @@ export default function Shell({ page, children }) {
             toast(S.online ? 'Offline mode — changes will be saved on this device' : 'Back online — 3 drafts queued for sync')
           }}
         ><i />{S.online ? 'Online' : 'Offline'}</button>
+        {S.viewAs !== 'admin' && (
+          <button className="viewas" title="Demo only: switch back from the account menu" onClick={() => set({ viewAs: 'admin' })}>
+            Viewing as {persona.role.split(' (')[0]} {I('x', 'sm')}
+          </button>
+        )}
         <Clock />
         <a className="bell" href="#/sync" title="Offline sync">{I('sync')}<b className="bg">3</b></a>
         <a className="bell" href="#/approvals" title="Pending approvals">{I('sig')}<b className="bg">{pending}</b></a>
@@ -141,7 +157,9 @@ export default function Shell({ page, children }) {
               </span>
             ))}
           </div>
-          {children}
+          {blocked
+            ? <div className="card" style={{ padding: 24 }}><h2 style={{ margin: 0 }}>No access</h2><p>System Admin is only for admins. Switch to Office Admin from the account menu.</p></div>
+            : children}
         </main>
       </div>
     </div>

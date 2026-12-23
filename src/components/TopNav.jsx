@@ -1,6 +1,6 @@
 import { I } from '../icons.jsx'
 import { SIGS } from '../data.js'
-import { go, useStore } from '../store.jsx'
+import { go, useStore, usePersona } from '../store.jsx'
 
 /**
  * Top menu, grouped the same way as FTQ360's menu bar so users find things where
@@ -101,9 +101,10 @@ function Item({ it, act }) {
 /** Desktop menu bar: each group opens a dropdown on hover or keyboard focus. */
 export default function TopNav({ page }) {
   const act = useMenuAction()
+  const p = usePersona()
   return (
     <nav className="tnav">
-      {MENU.map(m => (
+      {MENU.filter(m => !p.hide.includes(m.id)).map(m => (
         <div key={m.id} className={`tm ${(m.routes || []).includes(page) ? 'on' : ''}`}>
           <button className="tmb" aria-haspopup="menu">{m.t}{I('down', 'sm')}</button>
           <div className="dd" role="menu">
@@ -118,9 +119,10 @@ export default function TopNav({ page }) {
 /** Small screens: every group listed in one panel under the ☰ button. */
 export function MobileNav() {
   const act = useMenuAction()
+  const p = usePersona()
   return (
     <div className="mnav">
-      {MENU.map(m => (
+      {MENU.filter(m => !p.hide.includes(m.id)).map(m => (
         <div key={m.id} className="mg">
           <b>{m.t}</b>
           {m.items.map((it, i) => (

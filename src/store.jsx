@@ -7,7 +7,20 @@ const INITIAL = {
   partySel: 0, hdr: false, ovr: false, ovrVal: '', menu: null, fst: 'All',
   q: '', prTab: 'prog', prProj: 'B-SGR', sysTab: 'cat', appTab: 'pending',
   defTab: 'recent', insTab: 'recent', open: {},
+  viewAs: (() => { try { return localStorage.getItem('qcs.viewAs') || 'admin' } catch { return 'admin' } })(),
 }
+
+/**
+ * DEMO ONLY (not part of the FTQ360 clone): lets one browser show the app the way
+ * different users see it. In FTQ360 this comes from who logs in and their access.
+ * `projs` = projects this user has access to (null = all); `hide` = menu groups not shown.
+ */
+export const PERSONAS = {
+  admin:     { name: 'Office Admin', ini: 'OA', role: 'Office Admin', dept: 'QMD', projs: null, hide: [] },
+  inspector: { name: 'Carla Mendoza', ini: 'CM', role: 'Quality Inspector', dept: 'QMD', projs: ['B-SGR', 'A-KLH'], hide: ['admin'] },
+  approver:  { name: 'Ramon Villareal', ini: 'RV', role: 'Quality Approver (Construction Manager)', dept: 'Construction', projs: ['B-SGR'], hide: ['admin', 'start'] },
+}
+export const ADMIN_ROUTES = ['checklists', 'plans', 'projects', 'parties', 'users', 'settings', 'activity']
 
 const Ctx = createContext(null)
 
@@ -53,9 +66,19 @@ export function StoreProvider({ children, initial }) {
   }, [])
 
   useEffect(() => () => clearTimeout(toastTimer.current), [])
+  useEffect(() => { try { localStorage.setItem('qcs.viewAs', S.viewAs) } catch { /* ignore */ } }, [S.viewAs])
 
   const value = useMemo(() => ({ S, set, toast, modal, setCp, openCp }), [S, set, toast, modal, setCp, openCp])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
 export const useStore = () => useContext(Ctx)
+
+/** The demo user currently shown (see PERSONAS). */
+export function usePersona() {
+  const { S } = useStore()
+  return PERSONAS[S.viewAs] || PERSONAS.admin
+}
+
+/** Keeps only rows whose project the current demo user can access. */
+export const byAccess = (rows, p) => (p.projs ? rows.filter(r => p.projs.includes(r.proj)) : rows)

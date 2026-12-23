@@ -1,11 +1,12 @@
 import { I } from '../icons.jsx'
 import { AllProj, CATS, CHECKLISTS, CORRS, DEFS, PARTIES, REASONS, proj } from '../data.js'
-import { go, useStore } from '../store.jsx'
+import { byAccess, go, useStore, usePersona } from '../store.jsx'
 import { FSel, FilterCard, Pag, PageHead, Seg, StPill } from '../components/ui.jsx'
 
 export default function Deficiencies() {
   const { S, modal, toast } = useStore()
-  const rows = S.defTab === 'open' ? DEFS.filter(d => d.st === 'OPN') : DEFS
+  const mine = byAccess(DEFS, usePersona())
+  const rows = S.defTab === 'open' ? mine.filter(d => d.st === 'OPN') : mine
 
   return (
     <>

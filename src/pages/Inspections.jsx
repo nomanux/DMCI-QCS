@@ -1,11 +1,12 @@
 import { I } from '../icons.jsx'
 import { AllProj, CHECKLISTS, INS, IST, PARTIES, WFL, dOff, pp, proj } from '../data.js'
-import { go, useStore } from '../store.jsx'
+import { byAccess, go, useStore, usePersona } from '../store.jsx'
 import { FIn, FSel, FilterCard, IsPill, Pag, PageHead, Seg, WfPill } from '../components/ui.jsx'
 
 export default function Inspections() {
   const { S, modal, toast } = useStore()
-  const rows = S.insTab === 'recent' ? INS : INS.slice(0, 12)
+  const mine = byAccess(INS, usePersona())
+  const rows = S.insTab === 'recent' ? mine : mine.slice(0, 12)
 
   return (
     <>
