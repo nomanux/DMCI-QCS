@@ -125,7 +125,7 @@ const checkpointTypes = [
 const extraCats = [['sig', 'Signatory', 'Quality', 'Signature checkpoints routed to Pending Approvals']]
 /* Plans, phases, locations, equipment and ITPs come from src/setup.js — the same data the
    Project Setup screen shows. */
-const plans = PLAN_DEF.map(([c, n, ph]) => [c, n, `ITP for the ${ph} phase`])
+const plans = PLAN_DEF.map(([c, n, , , desc]) => [c, n, desc || null])
 const planItems = []
 PLAN_DEF.forEach(([pc, , , cats]) => CHECKLISTS.filter(c => cats.includes(c.cat)).forEach((c, i) => planItems.push([
   planItems.length + 1, pc, String((i + 1) * 10), c.code, 1,

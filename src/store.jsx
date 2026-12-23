@@ -30,9 +30,32 @@ export const ADMIN_ROUTES = ['checklists', 'plans', 'projects', 'parties', 'user
 
 const Ctx = createContext(null)
 
+/**
+ * Hash for a route plus an optional state patch, e.g. `#/inspections?insTab=recent`.
+ * Menu items link to this so a middle-click / "Open in new tab" lands on the same
+ * view as a normal click; only string values travel in the URL.
+ */
+export const hashFor = (route, patch) => {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(patch || {})) if (typeof v === 'string') q.set(k, v)
+  const s = q.toString()
+  return `#/${route}${s ? `?${s}` : ''}`
+}
+
+/** The `?a=b` part of the current hash, as a state patch of keys the store knows. */
+const patchFromHash = () => {
+  const i = window.location.hash.indexOf('?')
+  if (i < 0) return null
+  const patch = {}
+  for (const [k, v] of new URLSearchParams(window.location.hash.slice(i + 1))) {
+    if (k in INITIAL) patch[k] = v
+  }
+  return Object.keys(patch).length ? patch : null
+}
+
 /** Reads the hash route as `[page, arg]`, e.g. `#/inspection/QMD-3111220`. */
 export function useRoute() {
-  const read = () => (window.location.hash.replace(/^#\/?/, '') || 'login').split('/')
+  const read = () => (window.location.hash.replace(/^#\/?/, '').split('?')[0] || 'login').split('/')
   const [route, setRoute] = useState(read)
   useEffect(() => {
     const onHash = () => setRoute(read())
@@ -70,6 +93,15 @@ export function StoreProvider({ children, initial }) {
   const openCp = useCallback(id => {
     setS(prev => ({ ...prev, open: { ...prev.open, [id]: 1 } }))
   }, [])
+
+  /* Apply any `?tab=…` carried by the hash, so a link opened in a new tab (or a
+     bookmarked/refreshed URL) restores the view the menu item points at. */
+  useEffect(() => {
+    const apply = () => { const p = patchFromHash(); if (p) set(p) }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
+  }, [set])
 
   useEffect(() => () => clearTimeout(toastTimer.current), [])
   useEffect(() => { try { localStorage.setItem('qcs.viewAs', S.viewAs) } catch { /* ignore */ } }, [S.viewAs])

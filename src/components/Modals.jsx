@@ -219,20 +219,6 @@ export default function Modals() {
     </MWrap>
   )
 
-  if (m === 'planitem') return (
-    <MWrap title="Add Plan Item" foot={<>{Cancel}<Done label="Create" msg="Plan item added" /></>}>
-      <div className="g2e">
-        <div className="f"><label>Plan items to create</label><input className="in" defaultValue="1" /></div>
-        <div className="f"><label>Code</label><input className="in" defaultValue="P-3-90" /></div>
-      </div>
-      <FSel label="Checklist" opts={CHECKLISTS.map(c => c.name)} />
-      <div className="g2e">
-        <div className="f"><label>Num. of inspections</label><input className="in" defaultValue="1" /></div>
-        <FSel label="Responsible party" opts={['(All)', ...PARTIES.map(p => p.n)]} />
-      </div>
-    </MWrap>
-  )
-
   if (m === 'project') return (
     <MWrap title="Add Project" foot={<>{Cancel}<Done label="Create Project" msg="Project created" /></>}>
       <FSel label="Division" opts={['Construction', 'Construction-DPMC']} />

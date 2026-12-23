@@ -6,16 +6,32 @@
  * database always show the same codes. See database/FTQ360-MAPPING.md §1b.
  */
 import { CHECKLISTS, INS, LOCS, PARTIES, PEOPLE, PROJECTS } from './data.js'
+import { FTQ_CHECKLISTS } from './ftq360Sync.js'
 
-/** ITP templates: [code, name, phase it is used by, checklist categories it covers]. */
+/**
+ * ITP templates ("Plan Templates" in FTQ360 → System Tables → ITP Template Setup), names and codes as in
+ * DMCI's live account: [code, name, phase it is used by, sample checklist categories it covers, description].
+ * FTQ360's test templates (P-9 … P-12) are left out. Sorted by name, like FTQ360.
+ */
 export const PLAN_DEF = [
-  ['P-1', 'Structural QC Inspection Checklists', 'Structural QC Inspection', ['Concrete', 'Bored Pile', 'Line & Grade', 'Nonconformance (NCR)']],
-  ['P-3', 'Architectural QC Inspection Checklists', 'Architectural QC Inspection', ['Waterproofing', 'Architectural', 'Drywall Ceiling Works']],
-  ['P-4', 'MEPFS QC Inspection Checklists', 'MEPFS Inspection', ['Electrical', 'Plumbing / Sanitary']],
-  ['P-5', 'Testing & Commissioning Checklists', 'Testing & Commissioning MEPFS', ['Testing & Commissioning', 'Elevator']],
-  ['P-6', 'Post-Construction Checklists', 'Post-Construction', ['Post-Construction']],
-  ['P-7', 'Site Safety Checklists', 'Safety Inspection Checklists', ['Safety']],
+  ['P-3', 'Architectural QC Inspection Checklists', 'Architectural QC Inspection', ['Waterproofing', 'Architectural', 'Drywall Ceiling Works'], ''],
+  ['P-4', 'MEPFS Inspection Checklists', 'MEPFS Inspection', ['Electrical', 'Plumbing / Sanitary'], ''],
+  ['P-8', 'MRY Structural Works Inspection', null, [], ''],
+  ['P-7', 'Safety Inspection Checklists', 'Safety Inspection Checklists', ['Safety'], ''],
+  ['P-1', 'Std. Single Family', null, [], ''],
+  ['Structural-QC', 'Structural QC Inspection Checklists', 'Structural QC Inspection', ['Concrete', 'Bored Pile', 'Line & Grade', 'Nonconformance (NCR)'], ''],
+  ['P-6', 'Testing and Commissioning CAS', 'Testing & Commissioning CAS', [], 'QMD-T&C CAS'],
+  ['P-5', 'Testing and Commissioning MEPFS', 'Testing & Commissioning MEPFS', ['Testing & Commissioning', 'Elevator'], 'QMD-T&C MEPFS'],
 ]
+/** Which real FTQ360 checklist categories fill each template's Plan Items list. P-1 and P-8 weren't captured. */
+const PLAN_FTQ_CATS = {
+  'P-3': /^Architectural/, 'P-4': /^MEPF /, 'P-5': /^T&C-(?!CAS)/, 'P-6': /^T&C-CAS/,
+  'P-7': /^Safety/, 'Structural-QC': /^(Structural|NCR \(Structural|Post-concreting)/,
+}
+/** FTQ360 shows a checklist as "Category-Name (code)". */
+export const ftqChecklistLabel = c => `${c.cat.replace(/ \([^()]*\)$/, '')}-${c.name} (${c.code})`
+export const planItemsOf = code => (PLAN_FTQ_CATS[code] ? FTQ_CHECKLISTS.filter(c => PLAN_FTQ_CATS[code].test(c.cat)) : [])
+  .map((c, i) => ({ code: `${code}-${i + 1}`, checklist: c.code, notes: '', qty: '1', party: '(All)', affiliation: '(All)', inspType: '(All)', active: true }))
 export const planFor = phase => (PLAN_DEF.find(p => p[2] === phase) || [])[0] || null
 export const planLabel = code => {
   const p = PLAN_DEF.find(x => x[0] === code)

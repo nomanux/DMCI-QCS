@@ -18,7 +18,7 @@ const variants = [
   ['inspections', { insTab: 'all' }],
   ['inspection/QMD-3111220', { hdr: true, ovr: true, online: false, menu: 102233569, open: { 102233571: 1 } }],
   ...['cat','reason','corr','status','notif','terms','storage'].map(t => ['settings', { sysTab: t }]),
-  ...['irf','delegate','abort','return','submit','approve','reason','corr','ca','archive','columns','checkpoint','checklist','planitem','project','runpo','profile','forgot','pdf']
+  ...['irf','delegate','abort','return','submit','approve','reason','corr','ca','archive','columns','checkpoint','checklist','project','runpo','profile','forgot','pdf']
     .map(m => ['dashboard', { modal: m, notif: true }]),
 ]
 

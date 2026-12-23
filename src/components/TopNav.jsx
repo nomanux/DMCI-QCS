@@ -1,7 +1,7 @@
 import { I } from '../icons.jsx'
 import { pendingCount } from '../workflow.js'
 import { DASHBOARDS, MENU_DASH } from '../pages/Dashboard.jsx'
-import { go, useStore, usePersona } from '../store.jsx'
+import { go, hashFor, useStore, usePersona } from '../store.jsx'
 
 /**
  * Top menu, grouped the same way as FTQ360's menu bar so users find things where
@@ -77,6 +77,28 @@ export function useMenuAction() {
   }
 }
 
+/**
+ * One menu row. Anything that navigates is a real `<a href="#/…">` so the browser
+ * offers "Open link in new tab" on right-click and honours middle-click or
+ * ctrl/cmd-click; a plain click just follows the hash, and the store picks the
+ * item's state patch back out of the query string. Items that open a modal or a
+ * toast have no destination, so they stay buttons.
+ */
+export function MenuLink({ it, act, children }) {
+  const [, route, patch, , , , modalId, msg] = it
+  const close = useMenuClose()
+  if (!route || modalId || msg) {
+    return <button className="ddi" onClick={act(route, patch, modalId, msg)}>{children}</button>
+  }
+  return <a className="ddi" href={hashFor(route, patch)} onClick={close}>{children}</a>
+}
+
+/** Closes the open dropdown without touching navigation — the href does that. */
+function useMenuClose() {
+  const { set } = useStore()
+  return () => { document.activeElement?.blur?.(); set({ mopen: false, menu: null }) }
+}
+
 function Item({ it, act }) {
   const { S } = useStore()
   const p = usePersona()
@@ -88,16 +110,16 @@ function Item({ it, act }) {
         {I(ic, 'sm')}<span>{label}</span>{I('right', 'sm')}
         <div className="dd2">
           {sub.map(([l, tab]) => (
-            <button key={tab} className="ddi" onClick={act('settings', { sysTab: tab })}><span>{l}</span></button>
+            <MenuLink key={tab} it={[l, 'settings', { sysTab: tab }]} act={act}><span>{l}</span></MenuLink>
           ))}
         </div>
       </div>
     )
   }
   return (
-    <button className="ddi" onClick={act(route, patch, modalId, msg)}>
+    <MenuLink it={it} act={act}>
       {I(ic, 'sm')}<span>{label}</span>{c ? <b className="nb">{c}</b> : null}
-    </button>
+    </MenuLink>
   )
 }
 
@@ -133,9 +155,9 @@ export function MobileNav() {
         <div key={m.id} className="mg">
           <b>{m.t}</b>
           {itemsOf(m, S).map((it, i) => (
-            <button key={i} className="ddi" onClick={act(it[1], it[2], it[6], it[7])}>
+            <MenuLink key={i} it={it} act={act}>
               {I(it[3], 'sm')}<span>{it[0]}</span>
-            </button>
+            </MenuLink>
           ))}
         </div>
       ))}

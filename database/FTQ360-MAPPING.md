@@ -101,7 +101,7 @@ Reached from a phase ("Go to Equipment"). Columns: Equipment Name, Code, Phase, 
 ### 2.5 System Tables → ITP Template Setup (`/NewSettings/PlanSetup`)
 | FTQ360 | QCS |
 |---|---|
-| Template: Name, Code (P-1, P-3 … P-12, Structural QC), Description | `itp_plans` |
+| Template: Name, Code (P-1, P-3 … P-12, Structural-QC), Description | `itp_plans` (P-9 … P-12 are test templates in FTQ360, left out of QCS) |
 | Plan item: Code | `itp_plan_items.code` |
 | Checklist | `itp_plan_items.checklist_code` |
 | Num. of Inspections (Qty) | `itp_plan_items.qty` |
