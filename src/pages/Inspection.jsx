@@ -2,6 +2,7 @@ import { I } from '../icons.jsx'
 import Select from '../components/Select.jsx'
 import { CHECKLISTS, INS, IST, PARTIES, dOff, proj } from '../data.js'
 import { go, useStore } from '../store.jsx'
+import { IsPill, Seg, WfPill } from '../components/ui.jsx'
 import { ftqCheckpointsOf } from '../ftq360Sync.js'
 import { SECTIONS } from './sections.js'
 
@@ -25,6 +26,21 @@ const OPTIONS = {
   3749156: ['Major', 'Minor'],
 }
 const PICK = { 3750632: ['Yes', 'No'] }
+const BAR = [['FTQ', 'var(--ok500)'], ['FIXED', 'var(--p500)'], ['Approved', '#0B7A57'], ['Corrected', 'var(--p400)'], ['OPN', 'var(--er500)'], ['Open', '#F59E0B'], ['NA', 'var(--g300)']]
+const STEPS = ['IRF raised', 'Checklist prepared', 'QC inspection', 'Supervisor review', 'PO approval']
+const STEP_OF = { Draft: 1, ForQC: 2, Returned: 2, Partial: 2, ForReview: 3, ForApproval: 4, Approved: 5, Aborted: 2 }
+const HISTORY = [
+  ['CM', 'Carla Mendoza', 'marked checkpoint 102233569 OPN with 2 photos', '14:48'],
+  ['MB', 'Miguel Bautista', 'updated Section A — surface moisture reading', '14:31'],
+  ['SYS', 'System', 'locked Section A after endorsement', '10:06'],
+  ['RS', 'Rafael Santos', 'signed “Prepared by” and endorsed to QC', '10:05'],
+  ['RS', 'Rafael Santos', 'created inspection from IRF-SGR-0412', '09:20'],
+]
+const initials = s => {
+  const role = (s.match(/\(([^)]*)\)/) || [])[1]
+  const w = (role || s).split(/\s+/).filter(x => /^[A-Za-z]/.test(x))
+  return ((w[0] || '–')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase()
+}
 
 /** The checkpoints of a checklist: FTQ360's synced ones, or the sample answered on QMD-3111220. */
 function checkpointsFor(cl) {
@@ -224,7 +240,9 @@ export default function Inspection({ id }) {
   const { S, set, modal, toast } = useStore()
   const ins = INS.find(x => x.id === id) || INS[0]
   const cl = CHECKLISTS[ins.cl] || CHECKLISTS[0]
-  const cps = checkpointsFor(cl)
+  const cps0 = checkpointsFor(cl)
+  // an approved inspection has all its sign-offs
+  const cps = cps0 && ins.wf === 'Approved' ? cps0.map(c => (c.type === 'Approval' ? { ...c, s: 'Approved' } : c)) : cps0
 
   // progress: answerable checkpoints on screen (dynamic copies included)
   const dyn = S.dyn || {}
@@ -262,62 +280,131 @@ export default function Inspection({ id }) {
     return <QualityCp c={c} uid={uid} gps={gps} key={uid} />
   }
 
+  // routing stage, sign-offs and history for the side panel
+  const cur = STEP_OF[ins.wf] ?? 2
+  const approvals = shown.filter(([c]) => c.type === 'Approval')
+  const firstOpen = approvals.findIndex(x => valueOf(x) !== 'Approved')
+  const isSample = cl.code === CHECKLISTS[0].code
+  const cnt = k => shown.filter(x => valueOf(x) === k).length
+
   return (
     <div className="fi-page">
-      <div className="fi-tool">
-        <span className="fi-pct"><b>{tot ? Math.round(ans / tot * 100) : 0}% complete</b> ({ans} of {tot})</span>
-        <div className="srch">
-          {I('search', 'sm')}
-          <input placeholder="Search..." value={S.q} onChange={e => set({ q: e.target.value })} />
-        </div>
-        <button className="fi-ib" title="Inspection details" onClick={() => set({ hdr: !S.hdr })}>{I('list', 'sm')}</button>
-        <span style={{ position: 'relative' }}>
-          <button className={`fi-ib ${S.fst && S.fst !== 'All' ? 'on' : ''}`} title="Filter" onClick={e => { e.stopPropagation(); set({ menu: S.menu === 'fst' ? null : 'fst' }) }}>{I('filter', 'sm')}</button>
-          {S.menu === 'fst' && (
-            <div className="menu fi-fmenu" onClick={e => e.stopPropagation()}>
-              {[['All', 'All checkpoints'], ['Open', 'OPN only'], ['Fixed', 'FIXED only'], ['Unanswered', 'Unanswered']].map(([k, l]) => (
-                <button key={k} onClick={() => set({ fst: k, menu: null })}>{S.fst === k ? I('check', 'sm') : <span style={{ width: 16 }} />} {l}</button>
-              ))}
+      <div className="fi-wrap">
+        <div className="fi-main">
+          <div className="fi-bar" onClick={() => set({ hdr: !S.hdr })}>
+            {I(S.hdr ? 'down' : 'right')}
+            <h2>{cl.name} <span className="fi-code">({cl.code})</span></h2>
+            <span className="fi-insp">Inspection <b>{ins.id}</b></span>
+            <span className="sp" />
+            <span className="fi-pills" onClick={e => e.stopPropagation()}><IsPill s={ins.st} /><WfPill w={ins.wf} /></span>
+          </div>
+
+          {S.hdr && (
+            <div className="hgrid fi-hgrid" onClick={e => e.stopPropagation()}>
+              <span>Project</span><b>{proj(ins.proj).name} ({ins.proj})</b>
+              <span>Phase</span><b>{ins.ph}</b>
+              <span>Responsible Party</span><b>{PARTIES[ins.rp]?.n}</b>
+              <span>Location</span><Select className="in"><option>{ins.loc}</option></Select>
+              <span>Location/Ref#</span><input className="in" defaultValue={ins.ref} />
+              <span>Status</span><Select className="in" value={ins.st}>{IST.map(s => <option key={s}>{s}</option>)}</Select>
+              <span>Notes</span><input className="in" placeholder="Inspection notes" />
             </div>
           )}
-        </span>
-      </div>
 
-      <div className="fi-bar" onClick={() => set({ hdr: !S.hdr })}>
-        {I(S.hdr ? 'down' : 'right')}
-        <h2>{cl.name} ({cl.code})</h2>
-        <span className="fi-insp">Inspection <b>{ins.id}</b></span>
-      </div>
+          <div className="fi-card fi-progress">
+            <div className="prog">
+              <span><b style={{ color: 'var(--g900)' }}>{tot ? Math.round(ans / tot * 100) : 0}% complete</b> ({ans} of {tot})</span>
+              <div className="tr">{BAR.map(([k, col]) => <i key={k} style={{ width: `${tot ? cnt(k) / tot * 100 : 0}%`, background: col }} />)}</div>
+            </div>
+            <div className="srch">
+              {I('search', 'sm')}
+              <input placeholder="Search checkpoints…" value={S.q} onChange={e => set({ q: e.target.value })} />
+            </div>
+            <Seg k="fst" opts={[['All', 'All'], ['Open', 'OPN'], ['Fixed', 'FIXED'], ['Unanswered', 'Unanswered']]} />
+          </div>
 
-      {S.hdr && (
-        <div className="fi-col">
-          <div className="hgrid fi-hgrid" onClick={e => e.stopPropagation()}>
-            <span>Project</span><b>{proj(ins.proj).name} ({ins.proj})</b>
-            <span>Phase</span><b>{ins.ph}</b>
-            <span>Responsible Party</span><b>{PARTIES[ins.rp]?.n}</b>
-            <span>Location</span><Select className="in"><option>{ins.loc}</option></Select>
-            <span>Location/Ref#</span><input className="in" defaultValue={ins.ref} />
-            <span>Status</span><Select className="in" value={ins.st}>{IST.map(s => <option key={s}>{s}</option>)}</Select>
-            <span>Notes</span><input className="in" placeholder="Inspection notes" />
+          <div className="fi-card stepper fi-stepper">
+            {STEPS.map((st, i) => (
+              <div className={`st ${i < cur ? 'done' : i === cur ? 'cur' : ''}`} key={st}>
+                <span className="n">{i < cur ? '✓' : i + 1}</span>{st}
+              </div>
+            ))}
+          </div>
+
+          <div className="fi-form">
+            {cps
+              ? cps.map(c => render(c))
+              : <div className="fi-cp fi-empty">This checklist has {cl.cps} checkpoints in FTQ360. They aren't synced into the prototype yet.</div>}
+
+            <div className="fi-links">
+              <button className="lnk" onClick={() => modal('irf')}>Add new inspection</button>
+              <span>|</span>
+              <button className="lnk" onClick={() => go('inspections')}>View all inspections</button>
+            </div>
+            <div className="fi-links">
+              <button className="btn sec" onClick={() => go('activity')}>{I('hist', 'sm')} Activity Log</button>
+              <span className="sp" />
+              <button className="fi-ib" title="Refresh from server" onClick={() => toast('Refreshed from server')}>{I('sync', 'sm')}</button>
+            </div>
           </div>
         </div>
-      )}
 
-      <div className="fi-col">
-        {cps
-          ? cps.map(c => render(c))
-          : <div className="fi-cp fi-empty">This checklist has {cl.cps} checkpoints in FTQ360. They aren't synced into the prototype yet.</div>}
+        <aside className="fi-side">
+          <div className="card cb">
+            <h5>Inspection Request</h5>
+            <dl className="kv">
+              <dt>IRF No.</dt><dd>{ins.irf || '—'}</dd>
+              <dt>Activity</dt><dd>{isSample ? 'Primer Application' : cl.name}</dd>
+              <dt>Location</dt><dd>{isSample ? '4F Units 411, 421, 427, 429, 432, LDK' : `${ins.loc}${ins.ref ? ' · ' + ins.ref : ''}`}</dd>
+              {isSample && <><dt>Balance</dt><dd>Units 424, 425, 426</dd></>}
+              <dt>Requested</dt><dd>{dOff(ins.d)} · 09:12</dd>
+              <dt>Start by</dt><dd style={{ color: 'var(--wa700)' }}>{dOff(ins.d - 1)} · 09:12 (24h)</dd>
+            </dl>
+          </div>
 
-        <div className="fi-links">
-          <button className="lnk" onClick={() => modal('irf')}>Add new inspection</button>
-          <span>|</span>
-          <button className="lnk" onClick={() => go('inspections')}>View all inspections</button>
-        </div>
-        <div className="fi-links">
-          <button className="btn sec" onClick={() => go('activity')}>{I('hist', 'sm')} Activity Log</button>
-          <span className="sp" />
-          <button className="fi-ib" title="Refresh from server" onClick={() => toast('Refreshed from server')}>{I('sync', 'sm')}</button>
-        </div>
+          <div className="card cb">
+            <h5>Sign-off (approval checkpoints)</h5>
+            {approvals.length ? (
+              <div className="sigs">
+                {approvals.map(([c, uid], i) => {
+                  const done = valueOf([c, uid]) === 'Approved'
+                  const name = c.who || c.text.replace(/\s*\(Signatory.*$/, '')
+                  return (
+                    <div className={`sig ${done ? 'done' : ''}`} key={uid}>
+                      <div className="av s">{initials(c.who || c.text)}</div>
+                      <div style={{ minWidth: 0 }}>
+                        <b>{name}</b>
+                        {c.who && <div className="sub">{c.text.replace(/[()]/g, '')}</div>}
+                      </div>
+                      {done ? <span className="sg">✓</span>
+                        : i === firstOpen ? <button className="btn ter" style={{ marginLeft: 'auto', height: 26 }} onClick={() => modal('submit')}>{I('pen', 'sm')} Sign</button>
+                          : <span style={{ marginLeft: 'auto' }}>{I('lock', 'sm')}</span>}
+                    </div>
+                  )
+                })}
+              </div>
+            ) : <p className="sub">This checklist has no approval checkpoints.</p>}
+          </div>
+
+          <div className="card cb">
+            <h5>History &amp; Comments</h5>
+            <div className="tl">
+              {(isSample ? HISTORY : [['SYS', 'System', `created inspection ${ins.id}`, '09:20']]).map((h, i) => (
+                <div className="tli" key={i}>
+                  <div className="av">{h[0]}</div>
+                  <div>
+                    <b>{h[1]}</b> <span style={{ color: 'var(--g600)' }}>{h[2]}</span><br />
+                    <time>{dOff(ins.d).replace(/, \d{4}$/, '')} · {h[3]}</time>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+              <input className="in" placeholder="Add a comment…" />
+              <button className="btn pri" style={{ width: 36, padding: 0 }}>{I('send', 'sm')}</button>
+            </div>
+          </div>
+        </aside>
       </div>
 
       <div className="fi-sticky">

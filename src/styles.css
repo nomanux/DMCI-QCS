@@ -511,3 +511,20 @@ a.bell{display:flex}
 .fi-sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#0B7A57}.fi-sync.off{color:#B45309}
 @media (max-width:760px){.fi-top{flex-direction:column;gap:8px}.fi-tools{flex-wrap:wrap}.fi-dyn{width:100%;margin-left:0}.fi-tool .srch{width:auto;flex:1}.fi-sticky-in{flex-wrap:wrap}}
 .fi-sticky .sp{flex:1}
+
+/* inspection: wider form, top section and side panel */
+.fi-page{margin:0 -24px -20px}
+.fi-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start;max-width:none;width:100%;margin:0 auto;padding:4px 24px 0}
+.fi-main{min-width:0}
+.fi-main .fi-bar{border-radius:12px;padding:14px 20px;flex-wrap:wrap}
+.fi-bar .fi-code{font-size:13px;font-weight:400;opacity:.8}
+.fi-pills{display:flex;gap:6px}
+.fi-card{background:#fff;border:1px solid var(--g200);border-radius:12px;padding:12px 16px;margin-top:12px}
+.fi-progress{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.fi-progress .prog{flex:1;min-width:260px;margin:0}.fi-progress .srch{width:260px;margin:0}
+.fi-stepper{margin-top:12px;border-top:1px solid var(--g200)}
+.fi-form{margin-top:4px}
+.fi-side{position:sticky;top:8px;display:flex;flex-direction:column;gap:14px;padding-bottom:16px}
+.fi-sticky-in{max-width:none}
+.fi-main .fi-hgrid{margin-top:12px}
+@media (max-width:1100px){.fi-wrap{grid-template-columns:1fr}.fi-side{position:static}}
+.fi-side h5{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--g500);font-weight:600;margin:0 0 12px}
