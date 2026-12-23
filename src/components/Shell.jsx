@@ -223,13 +223,16 @@ export default function Shell({ page, children }) {
         </a>
         <TopNav page={page} />
         <div className="sp" />
-        <NetSwitch />
         {S.viewAs !== 'admin' && (
           <button className="viewas" title="Demo only: switch back from the account menu" onClick={() => set({ viewAs: 'admin' })}>
             Viewing as {persona.role.split(' (')[0]} {I('x', 'sm')}
           </button>
         )}
-        <Clock />
+        <div className="hgrp hstat">
+          <Clock />
+          <NetSwitch />
+        </div>
+        <span className="hdiv" aria-hidden="true" />
         <div className="hacts">
           <a className="hact" href="#/sync" title={`Offline sync · ${(S.devQ || []).length} waiting`} aria-label={`Offline sync, ${(S.devQ || []).length} waiting`}>
             {I('cloudsync')}{(S.devQ || []).length > 0 && <b className="amber">{(S.devQ || []).length}</b>}
@@ -241,6 +244,7 @@ export default function Shell({ page, children }) {
             {I('bell')}<b className="red">5</b>
           </button>
         </div>
+        <span className="hdiv" aria-hidden="true" />
         <AccountMenu />
         {S.notif && <NotifPanel />}
       </header>

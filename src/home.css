@@ -85,3 +85,14 @@
 .np-foot>svg.i{width:15px;height:15px;color:var(--g400)}
 .np-spin{display:inline-block;width:11px;height:11px;border:2px solid var(--p100);border-top-color:var(--p500);border-radius:50%;animation:np-rot .8s linear infinite;vertical-align:-1px}
 @keyframes np-rot{to{transform:rotate(360deg)}}
+
+/* ---------- header right side, grouped: time + connection | actions | account ---------- */
+.hgrp{display:flex;align-items:center}
+.hstat{gap:10px;margin-left:8px}
+.top-layout .hstat .clock{margin:0;height:auto;padding:0;background:none;border:0;gap:6px;font-size:13.5px;color:var(--g700)}
+.top-layout .hstat .clock>svg{width:16px;height:16px;color:var(--g400)}
+.top-layout .hstat .clock em{font-size:13px;border-left:1px solid var(--g200);height:14px;padding-left:8px;margin-left:2px}
+.top-layout .net{margin-right:0}
+.hdiv{width:1px;height:24px;background:var(--g200);margin:0 10px;flex-shrink:0}
+@media (max-width:1280px){.hstat,.hstat+.hdiv{display:none}}
+@media (max-width:760px){.hdiv{display:none}}
